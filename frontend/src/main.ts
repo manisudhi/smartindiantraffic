@@ -977,14 +977,17 @@ function updateScenarioBannerUi(banner?: ScenarioDirectorInfo): void {
     scenarioBanner.classList.add("hidden");
     return;
   }
-  if (!banner.dynamic_mode && banner.transition_seq === 0) {
-    scenarioBanner.classList.add("hidden");
-    return;
-  }
   scenarioBanner.classList.remove("hidden");
   scenarioBannerTitle.textContent = banner.title;
   scenarioBannerSub.textContent = banner.subtitle;
   const parts = [`${banner.active_vehicles}/${banner.active_cap} veh`];
+  if (banner.spillback_stage === "accumulate") {
+    parts.push("Stage 1: Accumulate");
+  } else if (banner.spillback_stage === "clearing") {
+    parts.push("Stage 2: Clearing (spawns stopped)");
+  } else if (banner.spillback_stage === "cleared") {
+    parts.push("Stage 2: Cleared");
+  }
   if (banner.rain_mode) {
     parts.push(`${Math.round(banner.speed_factor * 100)}% speed`);
   }

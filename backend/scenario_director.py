@@ -49,10 +49,10 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "spillback_stress": ScenarioProfile(
         id="spillback_stress",
         title="Spillback Stress",
-        subtitle="10 vehicles / 5s across entry edges up to 1000 active",
-        interval_sec=5.0,
-        burst_count=10,
-        active_cap=1000,
+        subtitle="5 vehicles / 20s across entry edges up to 500 active",
+        interval_sec=20.0,
+        burst_count=5,
+        active_cap=500,
         speed_factor=1.0,
         accel_factor=1.0,
         default_focus="J5",
@@ -66,10 +66,10 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "peak": ScenarioProfile(
         id="peak",
         title="Peak Hour",
-        subtitle="Sustained mixed arterial inflow (cap 700)",
+        subtitle="Sustained mixed arterial inflow (cap 300)",
         interval_sec=5.0,
         burst_count=8,
-        active_cap=700,
+        active_cap=300,
         speed_factor=1.0,
         accel_factor=1.0,
         default_focus="J2",
@@ -84,10 +84,10 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "mixed": ScenarioProfile(
         id="mixed",
         title="Mixed Traffic",
-        subtitle="Balanced multi-class Indian arterial flow (cap 450)",
+        subtitle="Balanced multi-class Indian arterial flow (cap 200)",
         interval_sec=5.0,
         burst_count=5,
-        active_cap=450,
+        active_cap=200,
         speed_factor=1.0,
         accel_factor=1.0,
         default_focus="J2",
@@ -102,10 +102,10 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "cars_light": ScenarioProfile(
         id="cars_light",
         title="Light Traffic",
-        subtitle="Low inflow easing queues toward free-flow",
+        subtitle="Low inflow easing queues toward free-flow (cap 100)",
         interval_sec=10.0,
         burst_count=2,
-        active_cap=180,
+        active_cap=100,
         speed_factor=1.0,
         accel_factor=1.0,
         default_focus="overview",
@@ -448,15 +448,16 @@ class ScenarioDirector:
         self.switched_at = 0.0
         self.last_burst_at = -999.0
         self.spawn_counter = 0
-        self.dynamic_mode = False
-        self.spillback_stage = "idle"
+        self.dynamic_mode = self.scenario == "spillback_stress"
+        self.stage2_clearing_enabled = self.scenario == "spillback_stress"
+        self.spillback_stage = "accumulate" if self.stage2_clearing_enabled else "idle"
         self.spillback_peak = 0
         self.weather: tuple[float, float] = (
             SCENARIO_PROFILES[self.scenario].speed_factor,
             SCENARIO_PROFILES[self.scenario].accel_factor,
         )
 
-    def reset(self, scenario: str, seed: int, dynamic_mode: bool = False) -> None:
+    def reset(self, scenario: str, seed: int, dynamic_mode: bool | None = None) -> None:
         self.scenario = scenario if scenario in SCENARIO_PROFILES else "peak"
         self.seed = int(seed)
         self._rng = random.Random(_scenario_seed_hash(self.scenario, self.seed))
@@ -464,8 +465,9 @@ class ScenarioDirector:
         self.switched_at = 0.0
         self.last_burst_at = -999.0
         self.spawn_counter = 0
-        self.dynamic_mode = bool(dynamic_mode)
-        self.spillback_stage = "idle"
+        self.dynamic_mode = (self.scenario == "spillback_stress") if dynamic_mode is None else bool(dynamic_mode)
+        self.stage2_clearing_enabled = self.scenario == "spillback_stress"
+        self.spillback_stage = "accumulate" if (self.dynamic_mode and self.stage2_clearing_enabled) else "idle"
         self.spillback_peak = 0
         prof = SCENARIO_PROFILES[self.scenario]
         self.weather = (prof.speed_factor, prof.accel_factor)
@@ -477,7 +479,8 @@ class ScenarioDirector:
         self.switched_at = float(sim_time)
         self.last_burst_at = -999.0
         self.dynamic_mode = True
-        self.spillback_stage = "accumulate"
+        self.stage2_clearing_enabled = target == "spillback_stress"
+        self.spillback_stage = "accumulate" if self.stage2_clearing_enabled else "idle"
         self.spillback_peak = 0
         self._rng.seed(
             _scenario_seed_hash(target, self.seed + self.transition_seq * 131)
@@ -559,22 +562,28 @@ class ScenarioDirector:
         sim_time: float,
         active_vehicles: int,
         route_table: dict[str, list[str]],
+        pending_insertions: int = 0,
     ) -> tuple[list[dict[str, Any]], tuple[float, float], dict[str, Any]]:
         prof = SCENARIO_PROFILES[self.scenario]
         spawns: list[dict[str, Any]] = []
+        effective_active = int(active_vehicles) + max(0, int(pending_insertions))
 
-        if self.dynamic_mode:
-            if active_vehicles > self.spillback_peak:
+        if self.dynamic_mode and self.stage2_clearing_enabled:
+            if self.spillback_stage == "idle":
+                self.spillback_stage = "accumulate"
+            if int(active_vehicles) > self.spillback_peak:
                 self.spillback_peak = int(active_vehicles)
-            if self.spillback_stage == "accumulate" and active_vehicles >= prof.active_cap:
+            if self.spillback_stage == "accumulate" and effective_active >= prof.active_cap:
                 self.spillback_stage = "clearing"
-            elif self.spillback_stage == "clearing" and active_vehicles == 0:
+            elif self.spillback_stage == "clearing" and effective_active == 0:
                 self.spillback_stage = "cleared"
+        elif not self.stage2_clearing_enabled:
+            self.spillback_stage = "idle"
 
         allow_spawn = (
             self.dynamic_mode
-            and route_table
-            and active_vehicles < prof.active_cap
+            and bool(route_table)
+            and effective_active < prof.active_cap
             and self.spillback_stage not in ("clearing", "cleared")
         )
         if allow_spawn:
@@ -591,7 +600,7 @@ class ScenarioDirector:
                     shift = self._rng.randrange(len(entry_edges))
                     entry_edges = entry_edges[shift:] + entry_edges[:shift]
 
-                remaining_headroom = max(0, prof.active_cap - int(active_vehicles))
+                remaining_headroom = max(0, prof.active_cap - effective_active)
                 count = min(prof.burst_count, remaining_headroom)
                 amb_needed = prof.amb_guarantee if self.scenario.startswith("amb") else 0
 

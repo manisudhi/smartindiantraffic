@@ -523,7 +523,9 @@ def _sim_worker_main(
         state.seed = resolved_seed
         env.split = resolved_split
         next_obs, next_info = env.reset(scenario=state.scenario, seed=state.seed)
-        director.reset(state.scenario, state.seed, dynamic_mode=False)
+        director.reset(state.scenario, state.seed, dynamic_mode=(state.scenario == "spillback_stress"))
+        if director.dynamic_mode and hasattr(env, "freeze_static_spawns"):
+            env.freeze_static_spawns()
         state.junction_stress = compute_junction_stress(env)
         state.director_banner = director.banner_payload(0)
         if hasattr(ctrl_ref[0], "reset_preemption_state"):
@@ -539,6 +541,8 @@ def _sim_worker_main(
 
     try:
         obs, info = env.reset(scenario=state.scenario, seed=state.seed)
+        if director.dynamic_mode and hasattr(env, "freeze_static_spawns"):
+            env.freeze_static_spawns()
         last_info = info
         ctrl_ref[0].reset()
         env.set_sumo_actuated(bool(getattr(ctrl_ref[0], "uses_sumo_actuated", False)))
@@ -619,11 +623,14 @@ def _sim_worker_main(
                 except Exception as exc:
                     _emit_frame(frame_queue, build_error_message(f"Failed to spawn ambulance: {exc}"))
 
+            active_cap = int(director.banner_payload(0)["active_cap"])
             if director.dynamic_mode:
+                pending_q = len(getattr(env, "_pending_spawns", []))
                 spawns, weather, _ = director.plan_step(
                     env.sim_time,
                     len(env._last_vehicles),
                     env._route_table,
+                    pending_insertions=pending_q,
                 )
                 env.set_weather_profile(*weather)
                 if director.spillback_stage == "clearing":
@@ -643,10 +650,15 @@ def _sim_worker_main(
                     )
                     _emit_frame(frame_queue, _build_tick_payload(env, state, ctrl_ref[0], last_info))
                     continue
-                elif len(env._last_vehicles) >= director.banner_payload(0)["active_cap"]:
+                elif len(env._last_vehicles) >= active_cap:
                     env.cancel_scheduled_spawns()
                 elif spawns:
                     env.apply_spawn_batch(spawns)
+            else:
+                at_cap = len(env._last_vehicles) >= active_cap
+                env._static_spawns_frozen = at_cap
+                if at_cap:
+                    env.cancel_scheduled_spawns()
 
             actions = ctrl_ref[0].act(obs, info)
             obs, _, _, info = env.step(actions)

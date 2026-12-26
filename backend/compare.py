@@ -631,7 +631,7 @@ async def compare(ws: WebSocket) -> None:
                     await _cleanup_workers(workers)
                     workers = []
                     cfg = new_cfg
-                    director.reset(cfg["scenario"], cfg["seed"], dynamic_mode=False)
+                    director.reset(cfg["scenario"], cfg["seed"], dynamic_mode=None)
                     queued_spawns.clear()
                     last_sim_time = 0.0
                     last_active_vehicles = 0
@@ -639,7 +639,7 @@ async def compare(ws: WebSocket) -> None:
                     continue
 
                 if cmd == "reset":
-                    director.reset(cfg["scenario"], cfg["seed"], dynamic_mode=False)
+                    director.reset(cfg["scenario"], cfg["seed"], dynamic_mode=None)
                     queued_spawns.clear()
                     last_sim_time = 0.0
                     last_active_vehicles = 0
