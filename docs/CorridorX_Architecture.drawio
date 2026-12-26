@@ -1,0 +1,151 @@
+<mxfile host="app.diagrams.net" modified="2026-12-26T17:05:00.000Z" agent="CorridorX" version="24.7.17" type="device">
+  <diagram id="corridorx-arch-v1" name="CorridorX Architecture">
+    <mxGraphModel dx="1600" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="920" background="#F8FAFC" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title_banner" value="&lt;b style=&quot;font-size:20px;&quot;&gt;CorridorX — System Architecture (AICUXORA 2027 · PS-03)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:13px;color:#38BDF8;&quot;&gt;Closed-Loop SUMO Mixed-Traffic Simulation  →  Corridor MARL + Safety Shield  →  Live 3D Digital Twin&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0B1220;strokeColor=#0EA5E9;strokeWidth=2;fontColor=#FFFFFF;fontFamily=Helvetica;arcSize=12;align=left;spacingLeft=24;" vertex="1" parent="1">
+          <mxGeometry x="40" y="28" width="1520" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Layer Group Headers -->
+        <mxCell id="lbl_l1" value="1. TRAFFIC SIMULATION" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;fontColor=#0F172A;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="122" width="320" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_l2" value="2. REALISTIC SENSING (315-D)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;fontColor=#0369A1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="440" y="122" width="320" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_l3" value="3. AI POLICY &amp; SAFETY SHIELD" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;fontColor=#047857;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="840" y="122" width="320" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_l4" value="4. LIVE 3D &amp; DEPLOYMENT" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontStyle=1;fontSize=13;fontColor=#B45309;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="122" width="320" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Column 1: Simulation -->
+        <mxCell id="box_sumo" value="SUMO SL2015 Physics" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#0F172A;strokeColor=#0F172A;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_sumo_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• 2×3 Left-Hand Grid (J1–J6)&lt;br&gt;• 0.5 m sublane · 1 s step / 5 s tick&lt;br&gt;• 5-class Indian fleet (2W, Auto, Car, Bus, Amb)&lt;br&gt;• teleport=-1 · bluelight OFF&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_sumo">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box_director" value="ScenarioDirector &amp; Caps" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#334155;strokeColor=#334155;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="455" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_director_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• 6 Main Demo + 1 Stress-Only case&lt;br&gt;• Hard active_cap guard (100–400 veh)&lt;br&gt;• Non-backfill rule (no catch-up refill)&lt;br&gt;• Static &amp; dynamic demand isolation&lt;br&gt;• Inflow: 720–1,440 veh/hr&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_director">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Column 2: Sensing -->
+        <mxCell id="box_obs" value="Spatial &amp; Blinker Obs (283-D)" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#0284C7;strokeColor=#0284C7;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="440" y="160" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_obs_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• Zones: 0–25 m / 25–75 m / 75–150 m&lt;br&gt;• 40 m turn blinkers (no future-route oracle)&lt;br&gt;• 12 m front-row L/S/R + 4×3 spatial grid&lt;br&gt;• 25 m Ridge clearance forecast (MAE 2.83 s)&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_obs">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box_corridor_obs" value="Corridor Handoffs (+32-D)" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#0369A1;strokeColor=#0369A1;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="440" y="455" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_corridor_obs_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• EmergencyRegistry multi-amb tracking&lt;br&gt;• 2-hop upstream phase reservations&lt;br&gt;• Urgency, ETA &amp; clearance slack&lt;br&gt;• Skip downstream exits ≥ 85% occupied&lt;br&gt;• Total: 315-D / Junc (1,904-D global)&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_corridor_obs">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Column 3: AI Decision & Safety -->
+        <mxCell id="box_ippo" value="IPPO Corridor Neural Policy" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#059669;strokeColor=#059669;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="840" y="160" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_ippo_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• Shared Actor (phase3/ippo_best.pt, 238 KB)&lt;br&gt;• 8 zero-conflict phases (P0–P7)&lt;br&gt;• Includes N/E/S/W Single-Approach ALL&lt;br&gt;• Cooperative mixed reward (β = 0.8)&lt;br&gt;• CPU edge inference (&lt; 2 ms / step)&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_ippo">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box_shield" value="Safety &amp; Priority Shield" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#0F766E;strokeColor=#0F766E;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="840" y="455" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_shield_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• EmergencyScheduler 7-state FSM&lt;br&gt;• Deterministic Max-Pressure fallback if:&lt;br&gt;  occ ≥ 0.85  |  wait ≥ 60 s  |  stress ≥ 75%&lt;br&gt;• SUMO conflict-free action masking&lt;br&gt;• Mandatory 3 s Yellow + 2 s All-Red&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_shield">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Column 4: Serving & Visualization -->
+        <mxCell id="box_server" value="FastAPI + WebSocket Server" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#D97706;strokeColor=#D97706;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="160" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_server_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• Single-port HTTP/WS (:8000 / Docker)&lt;br&gt;• Live Single 3D stream (/ws &amp; /status)&lt;br&gt;• Live 3D Duel (/ws/compare, 2 workers)&lt;br&gt;• Cloudflare HTTPS/WSS Tunnel ready&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_server">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="box_ui" value="Three.js 3D City &amp; Pages" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;rounded=1;arcSize=8;fillColor=#B45309;strokeColor=#B45309;strokeWidth=2;fontColor=#FFFFFF;swimlaneFillColor=#FFFFFF;fontSize=14;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="455" width="320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="box_ui_body" value="&lt;div style=&quot;line-height:150%;font-size:12.5px;color:#334155;&quot;&gt;• 22 CC0 GLBs + PBR + HDRI lighting&lt;br&gt;• CorridorX Single 3D HUD &amp; AI Watch&lt;br&gt;• Approach-only cyan corridor highlight&lt;br&gt;• Live 3D Duel &amp; Judge Replay views&lt;br&gt;• 24/7 GitHub Pages static showcase&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=14;spacingRight=12;spacingTop=12;whiteSpace=wrap;fontFamily=Helvetica;" vertex="1" parent="box_ui">
+          <mxGeometry y="40" width="320" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- Clean Orthogonal Connectors -->
+        <mxCell id="e_dir_sumo" value="Capped Spawns" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=2.2;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#475569;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="box_director" target="box_sumo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_sumo_obs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_sumo" target="box_obs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_dir_corr" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0369A1;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_director" target="box_corridor_obs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_corr_obs" value="+32-D" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0369A1;strokeWidth=2.2;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#0369A1;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="box_corridor_obs" target="box_obs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_obs_ippo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#059669;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_obs" target="box_ippo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_corr_shield" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_corridor_obs" target="box_shield">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_ippo_shield" value="Filter &amp; Mask" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0F766E;strokeWidth=2.2;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#0F766E;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="box_ippo" target="box_shield">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_ippo_srv" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_ippo" target="box_server">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_shield_srv" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=2.2;endArrow=block;endFill=1;" edge="1" parent="1" source="box_shield" target="box_server">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1200" y="565" />
+              <mxPoint x="1200" y="295" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_srv_ui" value="WSS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#B45309;strokeWidth=2.2;endArrow=block;endFill=1;fontSize=11;fontStyle=1;fontColor=#B45309;labelBackgroundColor=#F8FAFC;" edge="1" parent="1" source="box_server" target="box_ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Bottom Feedback Loop -->
+        <mxCell id="e_feedback" value="Safe Signal Actions P0–P7 Applied Every 5 s to J1–J6 Traffic Lights" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#10B981;strokeWidth=2.5;endArrow=block;endFill=1;fontSize=12;fontStyle=1;fontColor=#047857;labelBackgroundColor=#ECFDF5;" edge="1" parent="1" source="box_shield" target="box_sumo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="750" />
+              <mxPoint x="16" y="750" />
+              <mxPoint x="16" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Footer -->
+        <mxCell id="footer_txt" value="CorridorX · github.com/manisudhi/smartindiantraffic" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontSize=11;fontColor=#64748B;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="870" width="400" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
