@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { VehicleState, VehicleType } from "../types";
 import { extractNormalizedParts, loadGlbCached, type ExtractedMeshPart } from "./glbUtils";
+import { publicUrl } from "../net/endpoints";
 
 const VEHICLE_TYPES: VehicleType[] = [
   "two_wheeler",
@@ -27,37 +28,37 @@ const MODEL_SPECS: Record<
   { url: string; dims: [number, number, number]; rotYOffset: number }
 > = {
   two_wheeler: {
-    url: "/models/vehicles/two_wheeler.glb",
+    url: publicUrl("/models/vehicles/two_wheeler.glb"),
     dims: [0.75, 1.32, 2.0],
     rotYOffset: 0,
   },
   auto_rickshaw: {
-    url: "/models/vehicles/auto_rickshaw.glb",
+    url: publicUrl("/models/vehicles/auto_rickshaw.glb"),
     dims: [1.35, 1.72, 2.7],
     rotYOffset: 0,
   },
   car_hatchback: {
-    url: "/models/vehicles/car_hatchback.glb",
+    url: publicUrl("/models/vehicles/car_hatchback.glb"),
     dims: [1.75, 1.46, 4.1],
     rotYOffset: 0,
   },
   car_sedan: {
-    url: "/models/vehicles/car_sedan.glb",
+    url: publicUrl("/models/vehicles/car_sedan.glb"),
     dims: [1.75, 1.48, 4.3],
     rotYOffset: 0,
   },
   car_suv: {
-    url: "/models/vehicles/car_suv.glb",
+    url: publicUrl("/models/vehicles/car_suv.glb"),
     dims: [1.75, 1.66, 4.45],
     rotYOffset: 0,
   },
   bus: {
-    url: "/models/vehicles/bus.glb",
+    url: publicUrl("/models/vehicles/bus.glb"),
     dims: [2.45, 3.25, 10.5],
     rotYOffset: 0,
   },
   ambulance: {
-    url: "/models/vehicles/ambulance.glb",
+    url: publicUrl("/models/vehicles/ambulance.glb"),
     dims: [1.95, 2.6, 5.0],
     rotYOffset: 0,
   },

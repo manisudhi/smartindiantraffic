@@ -8,6 +8,7 @@ import "./style.css";
 import type {
   AmbulanceTelemetry,
   ApproachClearanceForecast,
+  CompactReplayFrame,
   ControllerCatalogEntry,
   ControllerName,
   CorridorJunctionDetail,
@@ -18,11 +19,14 @@ import type {
   NetworkPayload,
   PreemptedJunctionInfo,
   QualityPreset,
+  ReplayPayload,
   ScenarioDirectorInfo,
   ServerMessage,
   SignalState,
   StatusPayload,
+  VehicleState,
 } from "./types";
+import { publicUrl, resolveApiBase, resolveConfiguredBackend } from "./net/endpoints";
 import { KpiHistoryChart } from "./ui/kpiChart";
 import { JudgeReplayController } from "./ui/replayView";
 import { LiveDuelController } from "./ui/duelView";
@@ -68,11 +72,12 @@ interface CameraTransition {
   durationMs: number;
 }
 
-const isViteDev = Boolean(
-  (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV
-);
-const apiBase =
-  isViteDev || window.location.port === "5173" ? "" : "http://localhost:8000";
+const apiBase = resolveApiBase();
+let staticDemoMode = false;
+let staticReplayData: ReplayPayload | null = null;
+let staticTimer: number | null = null;
+let staticClockSec = 0.0;
+let staticSide: "fixed" | "mappo" = "mappo";
 
 const canvas = document.getElementById("scene-canvas") as HTMLCanvasElement;
 const connBadge = document.getElementById("conn-badge") as HTMLSpanElement;
@@ -218,7 +223,7 @@ scene.add(sunLight.target);
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 pmremGenerator.compileEquirectangularShader();
 new RGBELoader().load(
-  "/hdri/belfast_sunset_puresky_1k.hdr",
+  publicUrl("/hdri/belfast_sunset_puresky_1k.hdr"),
   (hdrTex) => {
     hdrTex.mapping = THREE.EquirectangularReflectionMapping;
     const envRt = pmremGenerator.fromEquirectangular(hdrTex);
@@ -624,6 +629,18 @@ function updateControllerUi(rawCtrl: string): void {
 }
 
 function requestControllerChange(ctrl: ControllerName): void {
+  if (staticDemoMode) {
+    if (ctrl === "fixed") {
+      staticSide = "fixed";
+      updateControllerUi("fixed");
+      showToast("Static replay switched to Fixed-Time run. Pass ?backend=<url> for live SUMO.");
+    } else {
+      staticSide = "mappo";
+      updateControllerUi("corridor");
+      showToast("Static replay switched to RL Policy run. Pass ?backend=<url> for live SUMO.");
+    }
+    return;
+  }
   if (!isControllerAvailable(ctrl)) {
     updateControllerUi(lastConfirmedController);
     showToast(`${getControllerDisplayLabel(ctrl)} is unavailable (missing model assets).`);
@@ -1048,7 +1065,10 @@ async function openEvalModal(): Promise<void> {
   evalModal.classList.remove("hidden");
   if (!evalCache) {
     try {
-      const res = await fetch(`${apiBase}/evaluation`);
+      let res = staticDemoMode ? null : await fetch(`${apiBase}/evaluation`).catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch(publicUrl("/static/evaluation.json"));
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       evalCache = (await res.json()) as EvaluationPayload;
       if (evalCache.default_suite_id) {
@@ -1309,16 +1329,138 @@ const wsClient = new SimWsClient({
   },
 });
 
-async function bootstrap(): Promise<void> {
-  const [netRes, statusRes] = await Promise.all([
-    fetch(`${apiBase}/network`),
-    fetch(`${apiBase}/status`),
-  ]);
-  if (!netRes.ok || !statusRes.ok) {
-    throw new Error("Failed to load /network or /status from backend.");
+function startStaticDemoMode(replay: ReplayPayload): void {
+  staticDemoMode = true;
+  staticReplayData = replay;
+  staticClockSec = 0.0;
+  staticSide = "mappo";
+  connBadge.textContent = "Static Demo";
+  connBadge.className = "badge badge-ok";
+  scenarioBanner.classList.remove("hidden");
+  scenarioBannerTitle.textContent = "Static 3D Showcase";
+  scenarioBannerSub.textContent = "GitHub Pages mode (Judge Replay + Eval Metrics live · pass ?backend=<url> for SUMO)";
+  scenarioBannerMeta.textContent = `${replay.scenario} · seed ${replay.seed} · ${replay.horizon}s`;
+
+  const applyStaticFrame = (stepDt: number) => {
+    if (!staticReplayData) return;
+    if (!isPaused) {
+      staticClockSec += stepDt * currentSpeed;
+      if (staticClockSec > staticReplayData.horizon) {
+        staticClockSec = 0.0;
+        vehicleManager.clear();
+        kpiChart.clear();
+      }
+    }
+    const branch = staticSide === "fixed" ? staticReplayData.fixed : staticReplayData.mappo;
+    const frames: CompactReplayFrame[] = branch.frames;
+    if (!frames.length) return;
+    let lo = 0;
+    let hi = frames.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (frames[mid].t <= staticClockSec) lo = mid;
+      else hi = mid - 1;
+    }
+    const fr = frames[lo];
+    const vehicles: VehicleState[] = fr.v.map(([id, typeIdx, x, y, angle, length]) => ({
+      id,
+      type: (staticReplayData?.vehicle_types[typeIdx] ?? "car") as VehicleState["type"],
+      x,
+      y,
+      angle,
+      length,
+    }));
+    const signals: Record<string, SignalState> = {};
+    for (const [jid, [phase, state]] of Object.entries(fr.s)) {
+      signals[jid] = { phase, state };
+    }
+    simTimeEl.textContent = fr.t.toFixed(1);
+    vehicleManager.pushTick(fr.t, vehicles);
+    city?.updateSignals(signals);
+    updateSignalCards(signals);
+    updateKpis(fr.k);
+    kpiChart.push(
+      fr.t,
+      staticSide === "fixed" ? "Fixed-Time" : "RL Policy",
+      Number(fr.k.avg_passenger_wait ?? 0),
+      Number(fr.k.queue ?? 0)
+    );
+  };
+
+  if (staticTimer !== null) {
+    window.clearInterval(staticTimer);
   }
-  const network = (await netRes.json()) as NetworkPayload;
-  const status = (await statusRes.json()) as StatusPayload;
+  applyStaticFrame(0);
+  staticTimer = window.setInterval(() => applyStaticFrame(0.25), 250);
+}
+
+async function bootstrap(): Promise<void> {
+  const configuredBackend = resolveConfiguredBackend();
+  let network: NetworkPayload | null = null;
+  let status: StatusPayload | null = null;
+
+  try {
+    const [netRes, statusRes] = await Promise.all([
+      fetch(`${apiBase}/network`),
+      fetch(`${apiBase}/status`),
+    ]);
+    if (netRes.ok && statusRes.ok) {
+      network = (await netRes.json()) as NetworkPayload;
+      status = (await statusRes.json()) as StatusPayload;
+    }
+  } catch {
+    network = null;
+    status = null;
+  }
+
+  if (!network || !status) {
+    if (configuredBackend) {
+      throw new Error(`Failed to reach configured backend at ${configuredBackend}.`);
+    }
+    const [staticNetRes, staticReplayRes] = await Promise.all([
+      fetch(publicUrl("/static/network.json")),
+      fetch(publicUrl("/static/replay.json")),
+    ]);
+    if (!staticNetRes.ok || !staticReplayRes.ok) {
+      throw new Error("Failed to load /network or /status from backend.");
+    }
+    network = (await staticNetRes.json()) as NetworkPayload;
+    const replay = (await staticReplayRes.json()) as ReplayPayload;
+    networkCenter = new THREE.Vector3(network.bounds.center[0], 0, -network.bounds.center[1]);
+    sunLight.target.position.copy(networkCenter);
+    sunLight.position.copy(networkCenter).add(SUN_OFFSET);
+
+    city = buildCityScene(network, renderer.capabilities.getMaxAnisotropy());
+    scene.add(city.root);
+    replayCtrl = new JudgeReplayController(network);
+    duelCtrl = new LiveDuelController(network, showToast);
+    buildJunctionCards(network.junctions_order);
+    applyQuality(currentQuality);
+    setOverviewCamera(false);
+    populateControllerCatalog({
+      controllers: ["fixed", "actuated", "maxpressure", "corridor"],
+      available_controllers: ["fixed", "corridor"],
+      controller_catalog: [
+        { id: "fixed", label: "Fixed-Time", category: "Baseline", available: true },
+        { id: "actuated", label: "Actuated", category: "Baseline", available: false },
+        { id: "maxpressure", label: "Max-Pressure", category: "Baseline", available: false },
+        { id: "corridor", label: "IPPO Corridor", category: "Corridor AI", available: true },
+      ],
+      scenarios: ["peak", "cars_light", "mixed", "rush_asymmetric", "ambulance_frequent", "amb_multi_junction", "amb_bus_blocked"],
+      checkpoint_exists: true,
+      controller: "corridor",
+      scenario: replay.scenario,
+      seed: replay.seed,
+      speed: 2.0,
+      paused: false,
+      sim_time: 0.0,
+    });
+    updateControllerUi("corridor");
+    updatePauseUi(false);
+    updateSpeedUi(2.0);
+    startStaticDemoMode(replay);
+    return;
+  }
 
   networkCenter = new THREE.Vector3(
     network.bounds.center[0],
@@ -1419,16 +1561,29 @@ controllerSelect.addEventListener("change", () => {
 });
 
 btnPause.addEventListener("click", () => {
+  if (staticDemoMode) {
+    updatePauseUi(!isPaused);
+    return;
+  }
   wsClient.send({ cmd: "pause", value: !isPaused });
 });
 
 speedSlider.addEventListener("input", () => {
   const val = Number(speedSlider.value);
   updateSpeedUi(val);
-  wsClient.send({ cmd: "set_speed", value: val });
+  if (!staticDemoMode) {
+    wsClient.send({ cmd: "set_speed", value: val });
+  }
 });
 
 btnReset.addEventListener("click", () => {
+  if (staticDemoMode) {
+    staticClockSec = 0.0;
+    vehicleManager.clear();
+    kpiChart.clear();
+    showToast("Static replay reset to t = 0s. Pass ?backend=<url> for live SUMO.");
+    return;
+  }
   const scenario = scenarioSelect.value;
   const seed = Math.max(0, Number.parseInt(seedInput.value || "0", 10) || 0);
   pendingScenarioSelect = scenario;
@@ -1436,6 +1591,10 @@ btnReset.addEventListener("click", () => {
 });
 
 scenarioSelect.addEventListener("change", () => {
+  if (staticDemoMode) {
+    showToast("Static GitHub Pages demo — pass ?backend=<live-server-url> for live scenarios.");
+    return;
+  }
   const scenario = scenarioSelect.value;
   if (!scenario) return;
   pendingScenarioSelect = scenario;
@@ -1457,6 +1616,10 @@ evalModal.addEventListener("click", (ev: MouseEvent) => {
 });
 
 btnSpawnAmb.addEventListener("click", () => {
+  if (staticDemoMode) {
+    showToast("Static GitHub Pages demo — pass ?backend=<live-server-url> to spawn ambulances.");
+    return;
+  }
   wsClient.send({ cmd: "spawn_ambulance" });
 });
 
@@ -1486,6 +1649,10 @@ function openDuelMode(
   preferredRight?: string,
   preferredScenario?: string
 ): void {
+  if (staticDemoMode) {
+    showToast("Live 3D Duel requires a live SUMO backend (?backend=<url>). Opening Judge Replay instead.");
+    return;
+  }
   if (!duelCtrl) {
     showToast("3D viewer is still initializing.");
     return;

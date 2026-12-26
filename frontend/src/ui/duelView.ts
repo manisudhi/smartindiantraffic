@@ -26,6 +26,7 @@ import {
   updateCityPaneControls,
 } from "./cityPane";
 import { renderStressOverlay } from "./stressOverlay";
+import { resolveWsUrl } from "../net/endpoints";
 
 const SIGNAL_SHORT_NAMES: Record<number, string> = {
   0: "EW Thru+L",
@@ -97,18 +98,7 @@ interface PaneUiRefs {
 }
 
 function resolveCompareWsUrl(): string {
-  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const isViteDev = Boolean(
-    (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV
-  );
-  if (
-    isViteDev ||
-    window.location.port === "5173" ||
-    window.location.port === "8000"
-  ) {
-    return `${proto}//${window.location.host}/ws/compare`;
-  }
-  return "ws://localhost:8000/ws/compare";
+  return resolveWsUrl("/ws/compare");
 }
 
 function frameToSubframe(frame: DuelFrame): DuelSubframe {

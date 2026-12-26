@@ -9,6 +9,7 @@ import type {
   TlsLinkInfo,
 } from "../types";
 import { buildIndianStreetLife } from "./cityProps";
+import { publicUrl } from "../net/endpoints";
 import {
   buildArcDashedQuads,
   buildMitredRibbon,
@@ -194,10 +195,10 @@ export function buildCityScene(
   const spanZ = network.bounds.max_y - network.bounds.min_y;
 
   // Shared PBR texture maps (1K CC0 Poly Haven)
-  const asphaltMaps = loadPbrMaps("/textures/asphalt_02", 1, 1, maxAnisotropy, track);
-  const concreteMaps = loadPbrMaps("/textures/concrete_floor_02", 1, 1, maxAnisotropy, track);
-  const paverMaps = loadPbrMaps("/textures/brick_pavement_02", 1, 1, maxAnisotropy, track);
-  const plasterMaps = loadPbrMaps("/textures/clay_plaster", 1, 1, maxAnisotropy, track);
+  const asphaltMaps = loadPbrMaps(publicUrl("/textures/asphalt_02"), 1, 1, maxAnisotropy, track);
+  const concreteMaps = loadPbrMaps(publicUrl("/textures/concrete_floor_02"), 1, 1, maxAnisotropy, track);
+  const paverMaps = loadPbrMaps(publicUrl("/textures/brick_pavement_02"), 1, 1, maxAnisotropy, track);
+  const plasterMaps = loadPbrMaps(publicUrl("/textures/clay_plaster"), 1, 1, maxAnisotropy, track);
 
   // 1. Urban Ground Plane (textured compacted concrete/urban earth, zero empty void)
   const groundW = spanX + 900;

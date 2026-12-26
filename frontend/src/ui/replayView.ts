@@ -13,6 +13,7 @@ import {
   syncPaneCameras,
   updateCityPaneControls,
 } from "./cityPane";
+import { publicUrl } from "../net/endpoints";
 
 function decodeVehicles(
   frame: CompactReplayFrame,
@@ -83,8 +84,11 @@ export class JudgeReplayController {
 
   async open(apiBase: string): Promise<void> {
     if (!this.payload) {
-      const res = await fetch(`${apiBase}/replay`);
-      if (!res.ok) {
+      let res = await fetch(`${apiBase}/replay`).catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch(publicUrl("/static/replay.json")).catch(() => null);
+      }
+      if (!res || !res.ok) {
         throw new Error("Replay file not available (run scripts/record_replay.py).");
       }
       this.payload = (await res.json()) as ReplayPayload;

@@ -68,7 +68,17 @@ def _is_allowed_origin(ws: WebSocket) -> bool:
     if not origin:
         return True
     parsed = urlparse(origin)
-    return parsed.scheme in ("http", "https") and parsed.hostname in ("localhost", "127.0.0.1")
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    if host in ("localhost", "127.0.0.1", "manisudhi.github.io"):
+        return True
+    if host.endswith((".trycloudflare.com", ".hf.space", ".onrender.com", ".github.io")):
+        return True
+    req_host = (ws.headers.get("x-forwarded-host") or ws.headers.get("host") or "").split(",", 1)[0].strip().lower()
+    if req_host and parsed.netloc.lower() == req_host:
+        return True
+    return False
 
 
 def _extract_prediction_telemetry(

@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { NetworkLane, NetworkPayload, QualityPreset } from "../types";
 import { buildInstancedAsset, extractNormalizedParts, loadGlbCached } from "./glbUtils";
 import { cleanPolylineXZ, samplePolyline } from "./roadGeometry";
+import { publicUrl } from "../net/endpoints";
 
 export interface StreetLifeController {
   root: THREE.Group;
@@ -42,67 +43,67 @@ interface BuildingSpec {
 const BUILDING_SPECS: Record<BuildingArchetypeId, BuildingSpec> = {
   house_pitched: {
     id: "house_pitched",
-    url: "/models/buildings/house_pitched.glb",
+    url: publicUrl("/models/buildings/house_pitched.glb"),
     options: { targetSize: [9.8, 8.2, 8.4] },
     radius: 6.4,
   },
   house_terrace: {
     id: "house_terrace",
-    url: "/models/buildings/house_terrace.glb",
+    url: publicUrl("/models/buildings/house_terrace.glb"),
     options: { targetSize: [11.5, 7.2, 10.5] },
     radius: 7.4,
   },
   duplex_house: {
     id: "duplex_house",
-    url: "/models/buildings/duplex_house.glb",
+    url: publicUrl("/models/buildings/duplex_house.glb"),
     options: { targetSize: [11.2, 8.8, 10.4] },
     radius: 7.4,
   },
   shophouse: {
     id: "shophouse",
-    url: "/models/buildings/shophouse.glb",
+    url: publicUrl("/models/buildings/shophouse.glb"),
     options: { targetHeight: 7.8 },
     radius: 7.2,
   },
   corner_cafe: {
     id: "corner_cafe",
-    url: "/models/buildings/corner_cafe.glb",
+    url: publicUrl("/models/buildings/corner_cafe.glb"),
     options: { targetSize: [10.6, 8.4, 9.6] },
     radius: 7.0,
   },
   corner_grocery: {
     id: "corner_grocery",
-    url: "/models/buildings/corner_grocery.glb",
+    url: publicUrl("/models/buildings/corner_grocery.glb"),
     options: { targetSize: [10.2, 8.2, 9.4] },
     radius: 6.8,
   },
   medical_clinic: {
     id: "medical_clinic",
-    url: "/models/buildings/medical_clinic.glb",
+    url: publicUrl("/models/buildings/medical_clinic.glb"),
     options: { targetSize: [12.8, 8.6, 11.2] },
     radius: 8.2,
   },
   hospital: {
     id: "hospital",
-    url: "/models/buildings/hospital.glb",
+    url: publicUrl("/models/buildings/hospital.glb"),
     options: { targetHeight: 11.8 },
     radius: 8.0,
   },
   school: {
     id: "school",
-    url: "/models/buildings/school.glb",
+    url: publicUrl("/models/buildings/school.glb"),
     options: { targetHeight: 8.0 },
     radius: 8.4,
   },
   apartment: {
     id: "apartment",
-    url: "/models/buildings/apartment.glb",
+    url: publicUrl("/models/buildings/apartment.glb"),
     options: { targetSize: [11.5, 14.2, 9.5] },
     radius: 7.4,
   },
   apartment_brick: {
     id: "apartment_brick",
-    url: "/models/buildings/apartment_brick.glb",
+    url: publicUrl("/models/buildings/apartment_brick.glb"),
     options: { targetSize: [12.6, 13.8, 9.8] },
     radius: 7.8,
   },
@@ -530,7 +531,7 @@ export function buildIndianStreetLife(
     if (spot) {
       placedPlots.push({ x: spot.x, z: spot.z, r: 9.5, archetype: "shophouse" });
       addCompoundWalls(spot.x, spot.z, 8.6, 8.6);
-      void loadGlbCached("/models/buildings/temple.glb").then((gltf) => {
+      void loadGlbCached(publicUrl("/models/buildings/temple.glb")).then((gltf) => {
         const parts = extractNormalizedParts(gltf.scene, { targetHeight: 12.5 });
         const inst = buildInstancedAsset(parts, [{ x: spot.x, y: 0, z: spot.z, rotY: 0 }]);
         landmarksGroup.add(inst.group);
@@ -551,7 +552,7 @@ export function buildIndianStreetLife(
     const towerSpots = [s1, s2].filter((s): s is { x: number; z: number } => s !== null);
     if (towerSpots.length > 0) {
       for (const sp of towerSpots) placedPlots.push({ x: sp.x, z: sp.z, r: 8.5, archetype: "apartment" });
-      void loadGlbCached("/models/buildings/office_tower.glb").then((gltf) => {
+      void loadGlbCached(publicUrl("/models/buildings/office_tower.glb")).then((gltf) => {
         const parts = extractNormalizedParts(gltf.scene, { targetSize: [12.0, 15.0, 10.8] });
         const inst = buildInstancedAsset(
           parts,
@@ -677,16 +678,16 @@ export function buildIndianStreetLife(
     spawnInstanced(spec.url, buildingPts[id], spec.options, buildingsGroup, true);
   }
 
-  spawnInstanced("/models/props/tree_banyan.glb", treeBanyanPts, { targetHeight: 7.8 }, treesGroup, true, true);
-  spawnInstanced("/models/props/tree_neem.glb", treeNeemPts, { targetHeight: 6.8 }, treesGroup, true, true);
-  spawnInstanced("/models/props/tree_palm.glb", treePalmPts, { targetHeight: 8.2 }, treesGroup, true, true);
-  spawnInstanced("/models/props/street_lamp.glb", lampPts, { targetHeight: 7.0 }, streetPropsGroup, false);
-  spawnInstanced("/models/props/bus_shelter.glb", shelterPts, { targetHeight: 3.1 }, streetPropsGroup, true);
-  spawnInstanced("/models/props/utility_pole.glb", polePts, { targetHeight: 7.2 }, highDetailGroup, false);
-  spawnInstanced("/models/props/tea_stall.glb", teaStallPts, { targetHeight: 2.9 }, highDetailGroup, true);
-  spawnInstanced("/models/props/market_stall.glb", marketStallPts, { targetHeight: 2.8 }, highDetailGroup, true);
-  spawnInstanced("/models/props/billboard.glb", billboardPts, { targetHeight: 7.2 }, highDetailGroup, true);
-  spawnInstanced("/models/vehicles/two_wheeler.glb", parkedBikePts, { targetHeight: 1.35 }, highDetailGroup, false);
+  spawnInstanced(publicUrl("/models/props/tree_banyan.glb"), treeBanyanPts, { targetHeight: 7.8 }, treesGroup, true, true);
+  spawnInstanced(publicUrl("/models/props/tree_neem.glb"), treeNeemPts, { targetHeight: 6.8 }, treesGroup, true, true);
+  spawnInstanced(publicUrl("/models/props/tree_palm.glb"), treePalmPts, { targetHeight: 8.2 }, treesGroup, true, true);
+  spawnInstanced(publicUrl("/models/props/street_lamp.glb"), lampPts, { targetHeight: 7.0 }, streetPropsGroup, false);
+  spawnInstanced(publicUrl("/models/props/bus_shelter.glb"), shelterPts, { targetHeight: 3.1 }, streetPropsGroup, true);
+  spawnInstanced(publicUrl("/models/props/utility_pole.glb"), polePts, { targetHeight: 7.2 }, highDetailGroup, false);
+  spawnInstanced(publicUrl("/models/props/tea_stall.glb"), teaStallPts, { targetHeight: 2.9 }, highDetailGroup, true);
+  spawnInstanced(publicUrl("/models/props/market_stall.glb"), marketStallPts, { targetHeight: 2.8 }, highDetailGroup, true);
+  spawnInstanced(publicUrl("/models/props/billboard.glb"), billboardPts, { targetHeight: 7.2 }, highDetailGroup, true);
+  spawnInstanced(publicUrl("/models/vehicles/two_wheeler.glb"), parkedBikePts, { targetHeight: 1.35 }, highDetailGroup, false);
 
   const setQuality = (preset: QualityPreset) => {
     if (preset === "low") {
