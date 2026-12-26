@@ -60,7 +60,8 @@ def check_dependencies(install_frontend_if_missing: bool = False) -> None:
     for req_path in (
         ROOT / "sumo_net" / "grid_2x3.net.xml",
         ROOT / "sumo_net" / "tls_phases.json",
-        ROOT / "checkpoints" / "mappo_best.pt",
+        ROOT / "checkpoints" / "phase3" / "ippo_best.pt",
+        ROOT / "checkpoints" / "phase2" / "clearance.json",
         ROOT / "results" / "replay" / "comparison.json.gz",
     ):
         if not req_path.exists():

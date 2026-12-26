@@ -4,20 +4,7 @@ export type ControllerName =
   | "fixed"
   | "actuated"
   | "maxpressure"
-  | "ippo"
-  | "ippo_coop"
-  | "mappo"
-  | "ippo_live"
-  | "ippo_coop_live"
-  | "mappo_preempt"
-  | "p2_ippo_live"
-  | "p2_ippo_coop_live"
-  | "p2_mappo_live"
-  | "corridor"
-  | "p3_ippo_coop"
-  | "p3_mappo"
-  | "p4_mappo"
-  | "p5_ippo";
+  | "corridor";
 
 export type ActiveControllerName =
   | ControllerName

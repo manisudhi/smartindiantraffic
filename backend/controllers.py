@@ -335,7 +335,7 @@ def create_controller(
     env: TrafficEnv | None = None,
     live_mode: bool = True,
 ) -> BaseController:
-    """Instantiate any catalog controller (baseline, v1 RL, priority, sublane, corridor, or graph)."""
+    """Instantiate any catalog controller (baseline or IPPO Corridor)."""
     canonical = resolve_controller_id(name)
     if canonical is None:
         raise ValueError(f"Unknown controller '{name}'.")

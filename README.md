@@ -6,7 +6,7 @@ Multi-agent reinforcement learning (MARL) control of 6 signalized intersections 
 
 [Regenerated Demo Limits Report](results/demo_limits_report.md) · [Historical Corridor Report](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
 
-The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority and a deterministic **Max-Pressure** safety fallback (triggered only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`). Use **Live 3D Duel** for independent, synchronized SUMO comparisons. Earlier controllers and checkpoints are preserved.
+The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority and a deterministic **Max-Pressure** safety fallback (triggered only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`), alongside the three classical baselines (**Fixed-Time**, **Actuated**, and **Max-Pressure**). Use **Live 3D Duel** for independent, synchronized SUMO comparisons.
 
 ### Live Demo Demand Limits (Non-Backfill Policy)
 
@@ -52,7 +52,7 @@ python run_demo.py
 - Launches the FastAPI + WebSocket backend (`uvicorn backend.server:app`, default `http://127.0.0.1:8000`) and Vite Three.js frontend (default `http://127.0.0.1:5173`), opens the browser automatically, and stops both cleanly on `Ctrl+C`.
 - Defaults to `peak` (`4 vehicles / 10s`, effective inflow `1,440 veh/hr`, simultaneous `active_cap = 300`, `120 s` warm-up on start/reset) on the curved, staggered 2×3 city network with CC0 GLB vehicles, PBR roads/buildings, HDRI sky lighting, and **`IPPO Corridor`** (`corridor`) active.
 - Optional flags: `--port <backend_port>`, `--frontend-port <frontend_port>`, `--no-browser`, `--check`.
-- In the 3D UI, switch live between `Fixed-Time`, `Actuated`, `Max-Pressure`, `IPPO Corridor`, and the rest of the catalog, switch between the 6 **Main Demo Scenarios** (`cars_light`, `mixed`, `peak`, `rush_asymmetric`, `ambulance_frequent`, `amb_multi_junction`) or the **Stress only** test (`amb_bus_blocked`), trigger `Spawn Ambulance` + `Follow Amb`, or open **Judge Replay** / **Live 3D Duel**.
+- In the 3D UI, switch live between `Fixed-Time`, `Actuated`, `Max-Pressure`, and `IPPO Corridor`, switch between the 6 **Main Demo Scenarios** (`cars_light`, `mixed`, `peak`, `rush_asymmetric`, `ambulance_frequent`, `amb_multi_junction`) or the **Stress only** test (`amb_bus_blocked`), trigger `Spawn Ambulance` + `Follow Amb`, or open **Judge Replay** / **Live 3D Duel**.
 
 ## Project Structure
 
@@ -62,7 +62,7 @@ python run_demo.py
 - `marl/` — Custom PyTorch PPO/MAPPO trainer (`Actor`, `CentralCritic`, `LocalCritic`, `RunningMeanStd`, `VecTrafficEnv`, CPU inference `MARLController`)
 - `backend/` — FastAPI + WebSocket simulation server (`server.py`, `sim_process.py`)
 - `frontend/` — Vite + Three.js 3D Indian city renderer (`22` CC0 GLBs, `5` PBR texture sets, `1` HDRI in `frontend/public/` — see [docs/ASSETS.md](docs/ASSETS.md)), HUD, rolling KPI chart, and Judge Replay view
-- `checkpoints/` — Trained CPU-loadable policy checkpoints (`ippo_best.pt`, `ippo_coop_best.pt`, `mappo_best.pt`)
+- `checkpoints/` — Trained `IPPO Corridor` policy checkpoint (`phase3/ippo_best.pt`) and fitted clearance model (`phase2/clearance.json`)
 - `scripts/` — Phase smoke tests (`smoke_phase1.py`–`smoke_phase6.py`), `build_network.py`, `make_demand.py`, `train.py`, `plot_curves.py`, `evaluate_all.py`, `make_report.py`, `record_replay.py`
 - `results/` — Held-out evaluation CSV (`eval.csv`), `eval_peak.csv`, summary JSON (`eval_summary.json`), plots (`*.png`), `report.md`, `peak_report.md`, and `replay/`
 - `docs/` — [SPEC.md](docs/SPEC.md), [ASSETS.md](docs/ASSETS.md), upgrade screenshots (`docs/screenshots/baseline/`, `stage1/`..`stage7/`)

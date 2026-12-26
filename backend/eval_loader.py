@@ -62,7 +62,7 @@ def _map_controller_name(raw_name: str) -> str:
 
 
 def _checkpoint_prefix() -> str:
-    ckpt = ROOT / "checkpoints" / "mappo_best.pt"
+    ckpt = ROOT / "checkpoints" / "phase3" / "ippo_best.pt"
     if not ckpt.exists():
         return "unknown"
     h = hashlib.sha256()

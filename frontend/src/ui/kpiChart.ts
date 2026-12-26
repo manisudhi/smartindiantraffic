@@ -14,8 +14,7 @@ const SHORT_CTRL_LABELS: Record<string, string> = {
   fixed: "fixed",
   actuated: "actuated",
   maxpressure: "max-p",
-  mappo: "mappo",
-  mappo_preempt: "preempt",
+  corridor: "corridor",
 };
 
 export class KpiHistoryChart {

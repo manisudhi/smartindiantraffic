@@ -41,8 +41,6 @@ const SIGNAL_SHORT_NAMES: Record<number, string> = {
 const DUEL_CONTROLLER_ALIASES: Record<string, string> = {
   fixed_time: "fixed",
   max_pressure: "maxpressure",
-  mappo_preempt_live: "mappo_preempt",
-  mappo_live: "mappo_preempt",
   p3_ippo: "corridor",
   p3_ippo_live: "corridor",
 };
@@ -638,7 +636,7 @@ export class LiveDuelController {
     this.leftId = pickValid(validLeft, leftFallbacks);
     this.rightId = pickValid(
       validRight && validRight !== this.leftId ? validRight : undefined,
-      ["corridor", "mappo_preempt", "p3_mappo", "p2_mappo_live", ...availIds].filter(
+      ["corridor", ...availIds].filter(
         (id) => id !== this.leftId
       )
     );

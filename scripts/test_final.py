@@ -94,13 +94,13 @@ class LiveDuelTests(unittest.TestCase):
         finally:
             env.close()
 
-    def test_duel_p2_ippo_live_vs_corridor(self) -> None:
+    def test_duel_fixed_vs_corridor(self) -> None:
         client = TestClient(app)
         self.assertEqual(client.get("/compare").status_code, 200)
         with client.websocket_connect("/ws/compare") as ws:
             ws.send_json(
                 {
-                    "left": "p2_ippo_live",
+                    "left": "fixed",
                     "right": "corridor",
                     "case": "amb_multi_junction",
                 }
@@ -109,33 +109,32 @@ class LiveDuelTests(unittest.TestCase):
             for i, cmd in enumerate(cmds, 1):
                 ws.send_text(cmd)
                 left, right = ws.receive_json()
-                self._assert_frame_schema(left, "p2_ippo_live", 5 * i)
+                self._assert_frame_schema(left, "fixed", 5 * i)
                 self._assert_frame_schema(right, "corridor", 5 * i)
-                self.assertTrue(left["preemption_enabled"])
+                self.assertFalse(left["preemption_enabled"])
                 self.assertTrue(right["preemption_enabled"])
-                self.assertEqual(set(left["clearances"].keys()), set(JUNCTIONS))
                 self.assertEqual(set(right["clearances"].keys()), set(JUNCTIONS))
                 self.assertEqual(set(right["corridor"].keys()), set(JUNCTIONS))
                 for sf in right["subframes"]:
                     self.assertEqual(set(sf["corridor"].keys()), set(JUNCTIONS))
                     self.assertEqual(set(sf["clearances"].keys()), set(JUNCTIONS))
 
-    def test_duel_mappo_preempt_vs_p4_mappo(self) -> None:
+    def test_duel_maxpressure_vs_corridor(self) -> None:
         client = TestClient(app)
         with client.websocket_connect("/ws/compare") as ws:
             ws.send_json(
                 {
-                    "left": "mappo_preempt",
-                    "right": "p4_mappo",
+                    "left": "maxpressure",
+                    "right": "corridor",
                     "case": "amb_bus_blocked",
                 }
             )
             for i, cmd in enumerate(["step", "dispatch", "pair", "step", "step"], 1):
                 ws.send_text(cmd)
                 left, right = ws.receive_json()
-                self._assert_frame_schema(left, "mappo_preempt", 5 * i)
-                self._assert_frame_schema(right, "p4_mappo", 5 * i)
-                self.assertTrue(left["preemption_enabled"])
+                self._assert_frame_schema(left, "maxpressure", 5 * i)
+                self._assert_frame_schema(right, "corridor", 5 * i)
+                self.assertFalse(left["preemption_enabled"])
                 self.assertTrue(right["preemption_enabled"])
                 self.assertEqual(set(right["corridor"].keys()), set(JUNCTIONS))
                 self.assertEqual(set(right["clearances"].keys()), set(JUNCTIONS))

@@ -29,27 +29,14 @@ from env.traffic_env import TrafficEnv
 
 
 class ServerCorridorTests(unittest.TestCase):
-    def test_sanitize_preemption_allows_corridor_and_sublane_live(self) -> None:
-        for cid in (
-            "corridor",
-            "p2_ippo_live",
-            "p2_ippo_coop_live",
-            "p2_mappo_live",
-            "p3_ippo_coop",
-            "p3_mappo",
-            "p4_mappo",
-            "p5_ippo",
-            "ippo_live",
-            "ippo_coop_live",
-            "mappo_preempt",
-        ):
-            enabled, jns = _sanitize_preemption(
-                {"controller": cid, "preempted_junctions": [{"junction_id": "J1"}]}
-            )
-            self.assertTrue(enabled, f"Expected preemption enabled for {cid}")
-            self.assertEqual(len(jns), 1)
+    def test_sanitize_preemption_allows_corridor_only(self) -> None:
+        enabled, jns = _sanitize_preemption(
+            {"controller": "corridor", "preempted_junctions": [{"junction_id": "J1"}]}
+        )
+        self.assertTrue(enabled, "Expected preemption enabled for corridor")
+        self.assertEqual(len(jns), 1)
 
-        for cid in ("fixed", "actuated", "maxpressure", "ippo", "ippo_coop", "mappo"):
+        for cid in ("fixed", "actuated", "maxpressure"):
             enabled, jns = _sanitize_preemption(
                 {"controller": cid, "preempted_junctions": [{"junction_id": "J1"}]}
             )
@@ -64,7 +51,8 @@ class ServerCorridorTests(unittest.TestCase):
             self.assertIn("clearances", st)
             self.assertIsInstance(st["corridor"], dict)
             self.assertIsInstance(st["clearances"], dict)
-            self.assertEqual(len(st["controller_catalog"]), 17)
+            self.assertEqual(len(st["controller_catalog"]), 4)
+            self.assertEqual([c["id"] for c in st["controller_catalog"]], ["fixed", "actuated", "maxpressure", "corridor"])
             for item in st["controller_catalog"]:
                 self.assertNotIn("phase", item["label"].lower())
                 self.assertNotIn("phase", item["category"].lower())
@@ -89,7 +77,7 @@ class ServerCorridorTests(unittest.TestCase):
         env = TrafficEnv(scenario="amb_multi_junction", seed=0, split="multi_amb", horizon=60)
         try:
             obs, info = env.reset()
-            for cid in ("p2_ippo_live", "corridor", "mappo_preempt"):
+            for cid in ("corridor",):
                 ctrl = _create_controller(cid, env=env)
                 ctrl.reset()
                 state = _WorkerState(controller_name=cid)
@@ -104,21 +92,14 @@ class ServerCorridorTests(unittest.TestCase):
                 self.assertIn("corridor", tick)
                 self.assertIn("clearances", tick)
                 self.assertTrue(tick["preemption_enabled"])
-                if cid == "corridor":
-                    self.assertEqual(set(tick["corridor"].keys()), set(JUNCTIONS))
-                    self.assertEqual(set(tick["clearances"].keys()), set(JUNCTIONS))
-                elif cid == "p2_ippo_live":
-                    self.assertEqual(tick["corridor"], {})
-                    self.assertEqual(set(tick["clearances"].keys()), set(JUNCTIONS))
-                    for jid in JUNCTIONS:
-                        self.assertEqual(set(tick["clearances"][jid].keys()), set(APPROACH_ORDER))
-                else:
-                    self.assertEqual(tick["corridor"], {})
-                    self.assertEqual(tick["clearances"], {})
+                self.assertEqual(set(tick["corridor"].keys()), set(JUNCTIONS))
+                self.assertEqual(set(tick["clearances"].keys()), set(JUNCTIONS))
+                for jid in JUNCTIONS:
+                    self.assertEqual(set(tick["clearances"][jid].keys()), set(APPROACH_ORDER))
         finally:
             env.close()
 
-    def test_ambulance_telemetry_flags_received_priority_for_corridor_and_sublane(self) -> None:
+    def test_ambulance_telemetry_flags_received_priority_for_corridor(self) -> None:
         env = TrafficEnv(scenario="amb_multi_junction", seed=0, split="multi_amb", horizon=60)
         try:
             obs, info = env.reset()
@@ -134,7 +115,7 @@ class ServerCorridorTests(unittest.TestCase):
             self.assertTrue(len(amb_list) > 0, "Expected an active ambulance in amb_multi_junction")
             amb_id = str(amb_list[0]["id"])
 
-            for cid in ("p2_ippo_live", "corridor", "mappo_preempt"):
+            for cid in ("corridor",):
                 ctrl = create_controller(cid, env=env)
                 ctrl.reset()
                 state = _WorkerState(controller_name=cid)
