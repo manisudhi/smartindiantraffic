@@ -275,7 +275,7 @@ async def lifespan(app: FastAPI):
             _state.sim = None
 
 
-app = FastAPI(title="AICUXORA Traffic Control Server", lifespan=lifespan)
+app = FastAPI(title="CorridorX Traffic Control Server", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -431,7 +431,7 @@ def compare_page() -> Response:
         '<meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta http-equiv="refresh" content="0; url={escaped_target}">'
-        "<title>AICUXORA Live 3D Duel</title>"
+        "<title>CorridorX Live 3D Duel</title>"
         "</head>"
         '<body style="background:#091522;color:#ebf3ff;font-family:system-ui,sans-serif;padding:2rem;">'
         f'<p>Redirecting to <a href="{escaped_target}" style="color:#53ead3;">Live 3D Duel</a>...</p>'

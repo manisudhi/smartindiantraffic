@@ -1,4 +1,4 @@
-# AICUXORA 2027 — Hackathon Submission Package (PS-03)
+# CorridorX — Hackathon Submission Package (AICUXORA 2027 · PS-03)
 
 **Problem Statement:** **PS-03 — Dynamic Micro-Traffic & Signal Optimization via Multi-Agent RL**  
 **Track / Organizer:** AI / ML · IncuX AI × Elan & nVision, IIT Hyderabad (`aicuxora.incuxai.com`)  
@@ -81,7 +81,7 @@ Non-backfill caps (`active_cap`: `100–400`, inflow `720–1,440 veh/hr`, mutua
 
 ## 4. Portal Copy-Paste Summary (Project Title & Abstract)
 
-- **Title:** `AICUXORA PS-03: Corridor-Aware MARL & Live 3D Digital Twin for Indian Mixed-Traffic Signal Control`
+- **Title:** `CorridorX: Corridor-Aware MARL & Live 3D Digital Twin for Indian Mixed-Traffic Signal Control (PS-03)`
 - **Short Abstract (for submission forms):**
   > Urban Indian intersections experience non-lane-based mixed traffic (`two_wheeler`, `auto_rickshaw`, `car`, `bus`, and `ambulance`), severe turning stop-line deadlocks, and multi-junction non-stationarity where Fixed-Time and Actuated signals fail. We built an end-to-end **SUMO (`SL2015`, 0.5 m sublane) + PyTorch MARL (`IPPO Corridor`) + Three.js Live 3D Digital Twin** across a curved 2×3 urban grid (`J1–J6`) with 0-conflict 8-phase control, realistic 40 m turn-signal sensing (no future-route oracle), Ridge stop-line queue clearance forecasting, a deadlock-free `EmergencyScheduler` FSM, and a deterministic `Max-Pressure` safety fallback (`occ >= 0.85`, `wait >= 60 s`, `stress >= 75%`). Across capped live-demo benchmarks (`720–1,440 veh/hr`), `IPPO Corridor` cuts `Peak Hour` passenger wait by **55%** (`93.4 s → 41.8 s`) and ambulance delay by **94%** (`73.2 s → 4.45 s`) with zero invalid actions, zero teleports, and zero signal conflicts—streamed live alongside a synchronized **Live 3D Duel** comparison and **Judge Replay**.
 
