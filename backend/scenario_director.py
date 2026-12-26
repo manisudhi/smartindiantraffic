@@ -138,7 +138,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "ambulance_frequent": ScenarioProfile(
         id="ambulance_frequent",
         title="Frequent Ambulances",
-        subtitle="Repeated priority dispatches across corridors",
+        subtitle="Repeated priority dispatches across corridors (cap 500)",
         interval_sec=10.0,
         burst_count=5,
         active_cap=500,
@@ -157,7 +157,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "bus_stop": ScenarioProfile(
         id="bus_stop",
         title="Bus Stop Obstruction",
-        subtitle="Timed curb bus halts creating arterial bottlenecks",
+        subtitle="Timed curb bus halts creating arterial bottlenecks (cap 550)",
         interval_sec=5.0,
         burst_count=6,
         active_cap=550,
@@ -209,7 +209,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "rain": ScenarioProfile(
         id="rain",
         title="Rain (Reduced Speed)",
-        subtitle="Wet braking dynamics: 0.65x max speed, 0.70x accel",
+        subtitle="Wet braking dynamics: 0.65x max speed, 0.70x accel (cap 550)",
         interval_sec=5.0,
         burst_count=6,
         active_cap=550,
@@ -228,7 +228,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_multi_junction": ScenarioProfile(
         id="amb_multi_junction",
         title="Multiple Junctions",
-        subtitle="Multi-intersection emergency ambulance routing",
+        subtitle="Multi-intersection emergency ambulance routing (cap 450)",
         interval_sec=10.0,
         burst_count=4,
         active_cap=450,
@@ -246,7 +246,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_conflicting": ScenarioProfile(
         id="amb_conflicting",
         title="Conflicting Ambulances",
-        subtitle="Orthogonal NS vs EW ambulance arrivals at J2/J5",
+        subtitle="Orthogonal NS vs EW ambulance arrivals at J2/J5 (cap 450)",
         interval_sec=10.0,
         burst_count=4,
         active_cap=450,
@@ -265,7 +265,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_compatible": ScenarioProfile(
         id="amb_compatible",
         title="Compatible EW Ambulances",
-        subtitle="Simultaneous East-West corridor ambulances",
+        subtitle="Simultaneous East-West corridor ambulances (cap 450)",
         interval_sec=10.0,
         burst_count=4,
         active_cap=450,
@@ -284,7 +284,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_three_plus": ScenarioProfile(
         id="amb_three_plus",
         title="Three+ Converging Ambulances",
-        subtitle="Three concurrent emergency waves converging across grid",
+        subtitle="Three concurrent emergency waves converging across grid (cap 550)",
         interval_sec=15.0,
         burst_count=5,
         active_cap=550,
@@ -302,7 +302,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_spillback": ScenarioProfile(
         id="amb_spillback",
         title="Spillback Recovery",
-        subtitle="Heavy downstream queues with priority corridor recovery",
+        subtitle="Heavy downstream queues with priority corridor recovery (cap 850)",
         interval_sec=5.0,
         burst_count=9,
         active_cap=850,
@@ -320,7 +320,7 @@ SCENARIO_PROFILES: dict[str, ScenarioProfile] = {
     "amb_bus_blocked": ScenarioProfile(
         id="amb_bus_blocked",
         title="Bus Obstruction Priority",
-        subtitle="Slow halted buses ahead of oncoming ambulances",
+        subtitle="Slow halted buses ahead of oncoming ambulances (cap 600)",
         interval_sec=5.0,
         burst_count=7,
         active_cap=600,

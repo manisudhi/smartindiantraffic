@@ -484,9 +484,10 @@ def _sim_worker_main(
 
     def _apply_live_scenario_switch(target_sc: str) -> None:
         state.scenario = target_sc
+        state.paused = False
         env.scenario = target_sc
         env._spawns_frozen = False
-        env.horizon_hold = False
+        env.horizon_hold = True
         if hasattr(env, "freeze_static_spawns"):
             env.freeze_static_spawns()
         elif hasattr(env, "cancel_scheduled_spawns"):
@@ -523,6 +524,7 @@ def _sim_worker_main(
         state.seed = resolved_seed
         env.split = resolved_split
         next_obs, next_info = env.reset(scenario=state.scenario, seed=state.seed)
+        env.horizon_hold = True
         director.reset(state.scenario, state.seed, dynamic_mode=(state.scenario == "spillback_stress"))
         if director.dynamic_mode and hasattr(env, "freeze_static_spawns"):
             env.freeze_static_spawns()
@@ -541,6 +543,7 @@ def _sim_worker_main(
 
     try:
         obs, info = env.reset(scenario=state.scenario, seed=state.seed)
+        env.horizon_hold = True
         if director.dynamic_mode and hasattr(env, "freeze_static_spawns"):
             env.freeze_static_spawns()
         last_info = info
@@ -637,19 +640,9 @@ def _sim_worker_main(
                     env.stop_all_spawns()
                     env.horizon_hold = True
                 elif director.spillback_stage == "cleared":
-                    obs, info = _reset_simulation(state.scenario, state.seed, warmup_sec=0)
-                    last_info = info
-                    _emit_frame(
-                        frame_queue,
-                        build_reset_done_message(
-                            state.scenario,
-                            state.seed,
-                            control_epoch=state.control_epoch,
-                            controller=state.controller_name,
-                        ),
-                    )
-                    _emit_frame(frame_queue, _build_tick_payload(env, state, ctrl_ref[0], last_info))
-                    continue
+                    # Stage 2 clearing completed: keep all spawns stopped and hold cleanly instead of auto-restarting to t=0
+                    env.stop_all_spawns()
+                    env.horizon_hold = True
                 elif len(env._last_vehicles) >= active_cap:
                     env.cancel_scheduled_spawns()
                 elif spawns:
@@ -669,43 +662,21 @@ def _sim_worker_main(
             if state.pending_reset is not None or state.shutdown:
                 continue
 
-            if (not env.horizon_hold) and env.sim_time >= float(DEFAULT_HORIZON):
-                obs, info = _reset_simulation(
-                    state.scenario,
-                    state.seed,
-                    warmup_sec=120 if state.scenario == "peak" else 0,
-                )
-                last_info = info
-                _emit_frame(
-                    frame_queue,
-                    build_reset_done_message(
-                        state.scenario,
-                        state.seed,
-                        control_epoch=state.control_epoch,
-                        controller=state.controller_name,
-                    ),
-                )
-                _emit_frame(frame_queue, _build_tick_payload(env, state, ctrl_ref[0], last_info))
-                continue
-
-            if env._traci is not None:
+            # When a static 1800s route file finishes its XML trips in Live 3D,
+            # transition seamlessly into capped dynamic inflow instead of restarting to t=0.
+            if (not director.dynamic_mode) and env._traci is not None:
                 try:
                     min_expected = int(env._traci.simulation.getMinExpectedNumber())
                 except Exception:
                     min_expected = 1
                 if min_expected <= 0:
-                    obs, info = _reset_simulation(state.scenario, state.seed, warmup_sec=0)
-                    last_info = info
-                    _emit_frame(
-                        frame_queue,
-                        build_reset_done_message(
-                            state.scenario,
-                            state.seed,
-                            control_epoch=state.control_epoch,
-                            controller=state.controller_name,
-                        ),
-                    )
-                    _emit_frame(frame_queue, _build_tick_payload(env, state, ctrl_ref[0], last_info))
+                    env._static_spawns_frozen = True
+                    env._spawns_frozen = False
+                    env.horizon_hold = True
+                    director.dynamic_mode = True
+                    director.stage2_clearing_enabled = (state.scenario == "spillback_stress")
+                    director.spillback_stage = "accumulate" if director.stage2_clearing_enabled else "idle"
+                    director.last_burst_at = -999.0
     except Exception as exc:
         _emit_frame(frame_queue, build_error_message(f"Simulation worker error: {exc}"))
         raise
