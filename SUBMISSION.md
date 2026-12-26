@@ -1,6 +1,7 @@
 # CorridorX — Hackathon Submission Package (AICUXORA 2027 · PS-03)
 
 **Problem Statement:** **PS-03 — Dynamic Micro-Traffic & Signal Optimization via Multi-Agent RL**  
+**Team Members:** Sathya Sai S · Sudharshini Manikandan · Jai Kishore K  
 **Track / Organizer:** AI / ML · IncuX AI × Elan & nVision, IIT Hyderabad (`aicuxora.incuxai.com`)  
 **Repository:** `https://github.com/manisudhi/smartindiantraffic`  
 **24/7 Static 3D Showcase (GitHub Pages):** `https://manisudhi.github.io/smartindiantraffic/`  
