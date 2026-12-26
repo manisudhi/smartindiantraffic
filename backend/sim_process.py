@@ -37,7 +37,7 @@ from env.traffic_env import TrafficEnv
 
 @dataclass
 class _WorkerState:
-    controller_name: str = "fixed"
+    controller_name: str = "corridor"
     control_epoch: int = 1
     scenario: str = "peak"
     seed: int = 0
@@ -378,7 +378,7 @@ def _sim_worker_main(
     frame_queue: mp.Queue,
     initial_scenario: str = "peak",
     initial_seed: int = 0,
-    initial_controller: str = "fixed",
+    initial_controller: str = "corridor",
     parent_pid: int = 0,
 ) -> None:
     state = _WorkerState(
@@ -500,7 +500,7 @@ def _sim_worker_main(
         )
         env.set_weather_profile(*weather)
         if spawns:
-            env.apply_spawn_batch(spawns)
+            env.apply_spawn_batch(spawns, retain_rejected=False)
         state.junction_stress = compute_junction_stress(env)
         state.director_banner = director.banner_payload(len(env._last_vehicles), banner.get("recommended_focus"))
         _emit_frame(
@@ -628,12 +628,11 @@ def _sim_worker_main(
 
             active_cap = int(director.banner_payload(0)["active_cap"])
             if director.dynamic_mode:
-                pending_q = len(getattr(env, "_pending_spawns", []))
+                env._static_spawns_frozen = True
                 spawns, weather, _ = director.plan_step(
                     env.sim_time,
                     len(env._last_vehicles),
                     env._route_table,
-                    pending_insertions=pending_q,
                 )
                 env.set_weather_profile(*weather)
                 if director.spillback_stage == "clearing":
@@ -661,22 +660,6 @@ def _sim_worker_main(
 
             if state.pending_reset is not None or state.shutdown:
                 continue
-
-            # When a static 1800s route file finishes its XML trips in Live 3D,
-            # transition seamlessly into capped dynamic inflow instead of restarting to t=0.
-            if (not director.dynamic_mode) and env._traci is not None:
-                try:
-                    min_expected = int(env._traci.simulation.getMinExpectedNumber())
-                except Exception:
-                    min_expected = 1
-                if min_expected <= 0:
-                    env._static_spawns_frozen = True
-                    env._spawns_frozen = False
-                    env.horizon_hold = True
-                    director.dynamic_mode = True
-                    director.stage2_clearing_enabled = (state.scenario == "spillback_stress")
-                    director.spillback_stage = "accumulate" if director.stage2_clearing_enabled else "idle"
-                    director.last_burst_at = -999.0
     except Exception as exc:
         _emit_frame(frame_queue, build_error_message(f"Simulation worker error: {exc}"))
         raise
@@ -689,7 +672,7 @@ class SimManager:
         self,
         initial_scenario: str = "peak",
         initial_seed: int = 0,
-        initial_controller: str = "fixed",
+        initial_controller: str = "corridor",
     ) -> None:
         self._ctx = mp.get_context("spawn")
         self.cmd_queue: mp.Queue = self._ctx.Queue(maxsize=128)

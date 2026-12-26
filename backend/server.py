@@ -94,9 +94,9 @@ class _ServerState:
         self.control_epoch: int = 1
         self.status: dict[str, Any] = {
             "control_epoch": 1,
-            "controller": "fixed",
-            "active_controller": "fixed_time",
-            "preemption_enabled": False,
+            "controller": "corridor",
+            "active_controller": "corridor",
+            "preemption_enabled": True,
             "preempted_junctions": [],
             "ambulances": [],
             "corridor": {},
@@ -256,7 +256,7 @@ async def _pump_frames() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     get_network_payload()
-    sim = SimManager(initial_scenario="peak", initial_seed=0, initial_controller="fixed")
+    sim = SimManager(initial_scenario="peak", initial_seed=0, initial_controller="corridor")
     sim.start()
     _state.sim = sim
     _state.pump_task = asyncio.create_task(_pump_frames())

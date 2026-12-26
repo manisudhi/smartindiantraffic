@@ -4,9 +4,25 @@ Multi-agent reinforcement learning (MARL) control of 6 signalized intersections 
 
 ## Corridor experiments and jury demo
 
-[Results](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
+[Regenerated Demo Limits Report](results/demo_limits_report.md) · [Historical Corridor Report](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
 
-After launching the demo, select **IPPO Corridor** for live decisions or **Live duel** for independent, synchronized SUMO comparisons. These are optional. Earlier controllers and checkpoints are preserved.
+The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority and a deterministic **Max-Pressure** safety fallback (triggered only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`). Use **Live 3D Duel** for independent, synchronized SUMO comparisons. Earlier controllers and checkpoints are preserved.
+
+### Live Demo Demand Limits (Non-Backfill Policy)
+
+- **`active_cap`** strictly limits simultaneous active vehicles in the live simulation.
+- **No backfill / catch-up:** Vehicles rejected at the cap are never recreated later, and no catch-up bursts are generated when active count drops below the cap.
+- Static route files and dynamic bursts never run simultaneously (`freeze_static_spawns()` isolates dynamic mode).
+
+| Scenario | Group | Active Cap | Burst Timing | Effective Inflow |
+|---|---|---:|---|---:|
+| `cars_light` | Main Demo | 100 | `2 veh / 10 s` | 720 veh/hr |
+| `mixed` | Main Demo | 180 | `4 veh / 10 s` | 1,440 veh/hr |
+| `peak` | Main Demo | 300 | `4 veh / 10 s` | 1,440 veh/hr |
+| `rush_asymmetric` | Main Demo | 350 | `6 veh / 15 s` | 1,440 veh/hr |
+| `ambulance_frequent` | Main Demo | 300 | `3 veh / 15 s` | 720 veh/hr |
+| `amb_multi_junction` | Main Demo | 350 | `4 veh / 15 s` | 960 veh/hr |
+| `amb_bus_blocked` | Stress Tests (`Stress only`) | 400 | `4 veh / 15 s` | 960 veh/hr |
 
 ## Setup (Python 3.10–3.12 & Node 20+)
 
@@ -34,9 +50,9 @@ python run_demo.py
 ```
 
 - Launches the FastAPI + WebSocket backend (`uvicorn backend.server:app`, default `http://127.0.0.1:8000`) and Vite Three.js frontend (default `http://127.0.0.1:5173`), opens the browser automatically, and stops both cleanly on `Ctrl+C`.
-- Defaults to the heavy Indian rush-hour `peak` scenario (`4100 veh/hr`, `120 s` fast warm-up on start/reset) on a curved, staggered 2×3 city network with CC0 GLB vehicles, PBR roads/buildings, HDRI sky lighting, and `MAPPO+Preempt` active.
+- Defaults to `peak` (`4 vehicles / 10s`, effective inflow `1,440 veh/hr`, simultaneous `active_cap = 300`, `120 s` warm-up on start/reset) on the curved, staggered 2×3 city network with CC0 GLB vehicles, PBR roads/buildings, HDRI sky lighting, and **`IPPO Corridor`** (`corridor`) active.
 - Optional flags: `--port <backend_port>`, `--frontend-port <frontend_port>`, `--no-browser`, `--check`.
-- In the 3D UI, switch live between `Fixed-Time`, `Actuated`, `Max-Pressure`, `MAPPO`, and `MAPPO+Preempt`, switch scenarios (`peak`, `cars_light`, `mixed`, `rush_asymmetric`, `spillback_stress`, `ambulance_frequent`), trigger `Spawn Ambulance` + `Follow Amb`, or open **Judge Replay** for the synchronized Fixed-Time vs MAPPO side-by-side comparison (`results/replay/comparison.json.gz`).
+- In the 3D UI, switch live between `Fixed-Time`, `Actuated`, `Max-Pressure`, `IPPO Corridor`, and the rest of the catalog, switch between the 6 **Main Demo Scenarios** (`cars_light`, `mixed`, `peak`, `rush_asymmetric`, `ambulance_frequent`, `amb_multi_junction`) or the **Stress only** test (`amb_bus_blocked`), trigger `Spawn Ambulance` + `Follow Amb`, or open **Judge Replay** / **Live 3D Duel**.
 
 ## Project Structure
 
@@ -77,7 +93,9 @@ python scripts/smoke_phase5.py
 python scripts/smoke_phase6.py
 ```
 
-## Unseen Test Evaluation Summary (175 Runs, 1800 s Horizon)
+## Historical Unseen Test Evaluation Summary (Pre-Limit Benchmark, 175 Runs, 1800 s Horizon)
+
+> For the current capped live-demo benchmark (`720–1,440 veh/hr`, non-backfill caps), see [results/demo_limits_report.md](results/demo_limits_report.md). The table below preserves the earlier historical 175-run unseen benchmark.
 
 Evaluated on unseen `split="test"` (`cars_light`, `mixed`, `rush_asymmetric`, `spillback_stress`, `ambulance_frequent`) × seeds `100..104`, `--time-to-teleport -1`, `bluelight` OFF, with zero dropped seeds and unified finished + active + uninserted vehicle accounting. See [results/report.md](results/report.md) for full per-scenario tables, plots, and honest limits.
 

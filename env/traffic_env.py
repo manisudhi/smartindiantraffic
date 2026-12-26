@@ -1148,12 +1148,19 @@ class TrafficEnv:
         self._veh_meta[vid] = (self._sim_time, "ambulance", edges[0])
         return vid
 
-    def apply_spawn_batch(self, spawns: list[dict[str, Any]]) -> list[str]:
+    def apply_spawn_batch(
+        self,
+        spawns: list[dict[str, Any]],
+        retain_rejected: bool = True,
+    ) -> list[str]:
         if not self._started:
             raise RuntimeError("Environment not started. Call reset() first.")
         for spec in spawns:
             self._pending_spawns.append(dict(spec))
-        return self.flush_pending_spawns()
+        inserted = self.flush_pending_spawns(retain_rejected=retain_rejected)
+        if not retain_rejected:
+            self._pending_spawns = []
+        return inserted
 
     def cancel_scheduled_spawns(self) -> int:
         self._pending_spawns = []
@@ -1190,7 +1197,11 @@ class TrafficEnv:
         except Exception:
             pass
 
-    def flush_pending_spawns(self, max_edge_occ: float = 0.88) -> list[str]:
+    def flush_pending_spawns(
+        self,
+        max_edge_occ: float = 0.88,
+        retain_rejected: bool = True,
+    ) -> list[str]:
         if self._spawns_frozen:
             return []
         pending = getattr(self, "_pending_spawns", None)
@@ -1263,7 +1274,7 @@ class TrafficEnv:
             except Exception:
                 remaining.append(spec)
 
-        self._pending_spawns = remaining[:600]
+        self._pending_spawns = remaining[:600] if retain_rejected else []
         return inserted
 
     def set_weather_profile(

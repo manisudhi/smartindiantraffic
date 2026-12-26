@@ -127,7 +127,7 @@ class LiveDuelTests(unittest.TestCase):
                 {
                     "left": "mappo_preempt",
                     "right": "p4_mappo",
-                    "case": "amb_conflicting",
+                    "case": "amb_bus_blocked",
                 }
             )
             for i, cmd in enumerate(["step", "dispatch", "pair", "step", "step"], 1):
@@ -156,14 +156,14 @@ class LiveDuelTests(unittest.TestCase):
             with self.assertRaises(WebSocketDisconnect):
                 ws.receive_json()
 
-    def test_duel_rejects_missing_stress_route(self) -> None:
+    def test_duel_rejects_missing_route(self) -> None:
         client = TestClient(app)
         with client.websocket_connect("/ws/compare") as ws:
             ws.send_json(
                 {
                     "left": "fixed",
                     "right": "actuated",
-                    "scenario": "bus_stop",
+                    "scenario": "amb_bus_blocked",
                     "seed": 999,
                 }
             )
@@ -176,7 +176,7 @@ class LiveDuelTests(unittest.TestCase):
         orig_exists = Path.exists
 
         def fake_exists(path_obj: Path) -> bool:
-            if path_obj.as_posix().endswith("stress/bus_stop_300.rou.xml"):
+            if path_obj.as_posix().endswith("multi_amb/amb_bus_blocked_seed0.rou.xml"):
                 return False
             return orig_exists(path_obj)
 
@@ -186,7 +186,7 @@ class LiveDuelTests(unittest.TestCase):
                     {
                         "left": "fixed",
                         "right": "actuated",
-                        "scenario": "bus_stop",
+                        "scenario": "amb_bus_blocked",
                     }
                 )
                 err = ws.receive_json()
@@ -228,34 +228,26 @@ class LiveDuelTests(unittest.TestCase):
     def test_duel_scenarios_and_hardening_helpers(self) -> None:
         expected_multi = {
             "amb_multi_junction",
-            "amb_conflicting",
-            "amb_compatible",
-            "amb_three_plus",
-            "amb_spillback",
             "amb_bus_blocked",
         }
         expected_test = {
             "cars_light",
             "mixed",
             "rush_asymmetric",
-            "spillback_stress",
             "ambulance_frequent",
         }
-        expected_stress = {"bus_stop", "surge", "motorcycles", "rain"}
         self.assertEqual(
             set(compare_mod.DUEL_SCENARIOS.keys()),
-            expected_multi | {"peak"} | expected_test | expected_stress,
+            expected_multi | {"peak"} | expected_test,
         )
         for name in expected_multi:
             self.assertEqual(compare_mod.DUEL_SCENARIOS[name], {"split": "multi_amb", "seed": 0, "horizon": 600})
         self.assertEqual(compare_mod.DUEL_SCENARIOS["peak"], {"split": "peak", "seed": 200, "horizon": 1800})
         for name in expected_test:
             self.assertEqual(compare_mod.DUEL_SCENARIOS[name], {"split": "test", "seed": 100, "horizon": 1800})
-        for name in expected_stress:
-            self.assertEqual(compare_mod.DUEL_SCENARIOS[name], {"split": "stress", "seed": 300, "horizon": 900})
         self.assertEqual(compare_mod.MAX_SESSION_SEC, 900.0)
 
-        for sample in ("amb_multi_junction", "peak", "cars_light", "bus_stop"):
+        for sample in ("amb_multi_junction", "peak", "cars_light", "amb_bus_blocked"):
             meta = compare_mod.DUEL_SCENARIOS[sample]
             ok, msg = compare_mod._check_route_file_exists(
                 sample, meta["seed"], meta["split"], meta["horizon"]
@@ -314,8 +306,8 @@ class LiveDuelTests(unittest.TestCase):
             self._assert_frame_schema(left, "fixed", 5)
             self._assert_frame_schema(right, "actuated", 5)
 
-            # Switch split peak (seed=200) -> stress (seed=300) using legacy aliases without seed
-            ws.send_json({"cmd": "reset", "base": "maxpressure", "case": "bus_stop"})
+            # Switch split peak (seed=200) -> test (seed=100) using legacy aliases without seed
+            ws.send_json({"cmd": "reset", "base": "maxpressure", "case": "cars_light"})
             ws.send_text("step")
             left, right = ws.receive_json()
             self._assert_frame_schema(left, "maxpressure", 5)
@@ -330,10 +322,10 @@ class LiveDuelTests(unittest.TestCase):
             self._assert_frame_schema(left1, "fixed", 5)
             self._assert_frame_schema(right1, "actuated", 5)
 
-            ws.send_json({"cmd": "switch_scenario", "scenario": "spillback_stress"})
+            ws.send_json({"cmd": "switch_scenario", "scenario": "amb_multi_junction"})
             switched = ws.receive_json()
             self.assertEqual(switched["type"], "scenario_switched")
-            self.assertEqual(switched["scenario"], "spillback_stress")
+            self.assertEqual(switched["scenario"], "amb_multi_junction")
 
             ws.send_text("pair")
             left2, right2 = ws.receive_json()
@@ -341,7 +333,7 @@ class LiveDuelTests(unittest.TestCase):
             self._assert_frame_schema(right2, "actuated", 10)
             self.assertIn("junction_stress", left2)
             self.assertIn("outgoing_occ", left2)
-            self.assertEqual(left2["scenario_director"]["scenario"], "spillback_stress")
+            self.assertEqual(left2["scenario_director"]["scenario"], "amb_multi_junction")
             dyn_left = {(v["id"], v["type"]) for v in left2["vehicles"] if v["id"].startswith(("dyn_", "duel_pair_"))}
             dyn_right = {(v["id"], v["type"]) for v in right2["vehicles"] if v["id"].startswith(("dyn_", "duel_pair_"))}
             self.assertTrue(len(dyn_left) > 0)

@@ -250,9 +250,51 @@ class ServerCorridorTests(unittest.TestCase):
         payload = server_mod.get_evaluation()
         self.assertEqual(payload["default_suite_id"], "held_out_baseline")
         self.assertGreaterEqual(len(payload["suites"]), 2)
-        cmd, err = parse_client_command(json.dumps({"cmd": "switch_scenario", "scenario": "spillback_stress"}))
+        cmd, err = parse_client_command(json.dumps({"cmd": "switch_scenario", "scenario": "rush_asymmetric"}))
         self.assertIsNone(err)
-        self.assertEqual(cmd, {"cmd": "switch_scenario", "scenario": "spillback_stress"})
+        self.assertEqual(cmd, {"cmd": "switch_scenario", "scenario": "rush_asymmetric"})
+
+        bad_cmd, bad_err = parse_client_command(json.dumps({"cmd": "switch_scenario", "scenario": "spillback_stress"}))
+        self.assertIsNone(bad_cmd)
+        self.assertIsNotNone(bad_err)
+
+    def test_maxpressure_safety_fallback_triggers_only_on_thresholds(self) -> None:
+        import numpy as np
+        from backend.controllers import evaluate_safety_fallback_triggers
+        from env.config import OBS_DIM, OBS_PER_APPROACH
+
+        vec = np.zeros(OBS_DIM, dtype=np.float32)
+        env = SimpleNamespace(
+            _junction_out_edges={"J1": {"N": "e_n", "E": "e_e", "S": "e_s", "W": "e_w"}},
+            _last_outgoing_occ={"e_n": 0.40, "e_e": 0.20, "e_s": 0.10, "e_w": 0.30},
+        )
+        # Below all thresholds -> empty
+        self.assertEqual(
+            evaluate_safety_fallback_triggers(
+                env, "J1", vec, {"outgoing_occ": env._last_outgoing_occ}, {"J1": {"stress_pct": 50.0}}
+            ),
+            [],
+        )
+        # Downstream occupancy >= 0.85
+        r1 = evaluate_safety_fallback_triggers(
+            env, "J1", vec, {"outgoing_occ": {"e_n": 0.85}}, {"J1": {"stress_pct": 20.0}}
+        )
+        self.assertEqual(len(r1), 1)
+        self.assertIn("downstream_occ", r1[0])
+        # Maximum queue wait >= 60 s (index 16 in approach block, NORM_WAIT_SEC=120)
+        vec_wait = vec.copy()
+        vec_wait[16] = 0.50
+        r2 = evaluate_safety_fallback_triggers(
+            env, "J1", vec_wait, {"outgoing_occ": {"e_n": 0.10}}, {"J1": {"stress_pct": 10.0}}
+        )
+        self.assertEqual(len(r2), 1)
+        self.assertIn("max_queue_wait", r2[0])
+        # Junction stress >= 75%
+        r3 = evaluate_safety_fallback_triggers(
+            env, "J1", vec, {"outgoing_occ": {"e_n": 0.10}}, {"J1": {"stress_pct": 75.0}}
+        )
+        self.assertEqual(len(r3), 1)
+        self.assertIn("junction_stress", r3[0])
 
 
 if __name__ == "__main__":

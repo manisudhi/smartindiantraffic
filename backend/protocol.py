@@ -315,7 +315,7 @@ def build_reset_done_message(
     scenario: str,
     seed: int,
     control_epoch: int = 1,
-    controller: str = "fixed",
+    controller: str = "corridor",
 ) -> dict[str, Any]:
     canonical = resolve_controller_id(controller) or controller
     return {
@@ -366,7 +366,7 @@ def parse_client_command(raw: str) -> tuple[dict[str, Any] | None, str | None]:
     if cmd == "reset":
         scenario = data.get("scenario", "peak")
         seed = data.get("seed", 0)
-        if not isinstance(scenario, str) or (scenario not in ALL_SCENARIOS and scenario not in ALL_LIVE_SCENARIOS):
+        if not isinstance(scenario, str) or scenario not in ALL_LIVE_SCENARIOS:
             return None, f"Unknown scenario '{scenario}'. Expected one of {ALL_LIVE_SCENARIOS}."
         if isinstance(seed, bool) or not isinstance(seed, int):
             try:

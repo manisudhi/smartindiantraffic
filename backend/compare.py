@@ -44,22 +44,13 @@ def _get_route_table() -> dict[tuple[str, str], list[str]]:
     return _build_route_table(net)
 
 DUEL_SCENARIOS: dict[str, dict[str, Any]] = {
-    "amb_multi_junction": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "amb_conflicting": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "amb_compatible": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "amb_three_plus": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "amb_spillback": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "amb_bus_blocked": {"split": "multi_amb", "seed": 0, "horizon": 600},
-    "peak": {"split": "peak", "seed": 200, "horizon": 1800},
     "cars_light": {"split": "test", "seed": 100, "horizon": 1800},
     "mixed": {"split": "test", "seed": 100, "horizon": 1800},
+    "peak": {"split": "peak", "seed": 200, "horizon": 1800},
     "rush_asymmetric": {"split": "test", "seed": 100, "horizon": 1800},
-    "spillback_stress": {"split": "test", "seed": 100, "horizon": 1800},
     "ambulance_frequent": {"split": "test", "seed": 100, "horizon": 1800},
-    "bus_stop": {"split": "stress", "seed": 300, "horizon": 900},
-    "surge": {"split": "stress", "seed": 300, "horizon": 900},
-    "motorcycles": {"split": "stress", "seed": 300, "horizon": 900},
-    "rain": {"split": "stress", "seed": 300, "horizon": 900},
+    "amb_multi_junction": {"split": "multi_amb", "seed": 0, "horizon": 600},
+    "amb_bus_blocked": {"split": "multi_amb", "seed": 0, "horizon": 600},
 }
 
 MAX_SESSION_SEC: float = 900.0
@@ -243,9 +234,27 @@ def side(
                 weather = cmd.get("weather")
                 if isinstance(weather, (list, tuple)) and len(weather) >= 2:
                     env.set_weather_profile(float(weather[0]), float(weather[1]))
-                spawns = cmd.get("spawns")
-                if isinstance(spawns, list) and spawns:
-                    env.apply_spawn_batch(spawns)
+                active_cap = int(cmd.get("active_cap", 999999))
+                dynamic_mode = bool(cmd.get("dynamic_mode", False))
+                at_cap = len(env._last_vehicles) >= active_cap
+                if dynamic_mode:
+                    env.freeze_static_spawns()
+                    if at_cap:
+                        env.cancel_scheduled_spawns()
+                    else:
+                        spawns = cmd.get("spawns")
+                        if isinstance(spawns, list) and spawns:
+                            headroom = max(0, active_cap - len(env._last_vehicles))
+                            env.apply_spawn_batch(spawns[:headroom], retain_rejected=False)
+                else:
+                    env._static_spawns_frozen = at_cap
+                    if at_cap:
+                        env.cancel_scheduled_spawns()
+                    else:
+                        spawns = cmd.get("spawns")
+                        if isinstance(spawns, list) and spawns:
+                            headroom = max(0, active_cap - len(env._last_vehicles))
+                            env.apply_spawn_batch(spawns[:headroom], retain_rejected=False)
             elif cmd == "dispatch":
                 try:
                     route = env._route_table.get(("W1_to_J1", "J3_to_E3"))
@@ -600,7 +609,8 @@ async def compare(ws: WebSocket) -> None:
                             last_active_vehicles,
                             route_table,
                         )
-                        if spawns:
+                        queued_spawns.clear()
+                        if spawns and last_active_vehicles < int(banner["active_cap"]):
                             queued_spawns.extend(spawns)
                         await ws.send_json(
                             {
@@ -702,6 +712,8 @@ async def compare(ws: WebSocket) -> None:
                     "scenario": cfg["scenario"],
                     "spawns": step_spawns,
                     "weather": [weather[0], weather[1]],
+                    "dynamic_mode": bool(director.dynamic_mode),
+                    "active_cap": int(banner["active_cap"]),
                 }
                 for pipe, _ in workers:
                     pipe.send(worker_cmd)

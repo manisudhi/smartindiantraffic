@@ -226,6 +226,9 @@ export interface ScenarioDirectorInfo {
   active_vehicles: number;
   burst_count: number;
   interval_sec: number;
+  effective_inflow_per_hr?: number;
+  stress_only?: boolean;
+  is_main_demo?: boolean;
   speed_factor: number;
   accel_factor: number;
   rain_mode: boolean;

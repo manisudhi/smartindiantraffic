@@ -57,41 +57,23 @@ function resolveDuelControllerAlias(raw: string | undefined): string | undefined
 const APPROACH_ORDER = ["N", "E", "S", "W"] as const;
 
 const SCENARIO_DEFAULT_SEEDS: Record<string, number> = {
-  amb_multi_junction: 0,
-  amb_conflicting: 0,
-  amb_compatible: 0,
-  amb_three_plus: 0,
-  amb_spillback: 0,
-  amb_bus_blocked: 0,
-  peak: 200,
   cars_light: 100,
   mixed: 100,
+  peak: 200,
   rush_asymmetric: 100,
-  spillback_stress: 100,
   ambulance_frequent: 100,
-  bus_stop: 300,
-  surge: 300,
-  motorcycles: 300,
-  rain: 300,
+  amb_multi_junction: 0,
+  amb_bus_blocked: 0,
 };
 
 const SCENARIO_LABELS: Record<string, string> = {
-  amb_multi_junction: "Multiple Junctions",
-  amb_conflicting: "Conflicting Ambulances",
-  amb_compatible: "Compatible EW Ambulances",
-  amb_three_plus: "Three+ Converging Ambulances",
-  amb_spillback: "Spillback Recovery",
-  amb_bus_blocked: "Bus Obstruction Priority",
-  peak: "Peak Hour",
-  mixed: "Mixed Traffic",
   cars_light: "Light Traffic",
+  mixed: "Mixed Traffic",
+  peak: "Peak Hour",
   rush_asymmetric: "Asymmetric Rush",
-  spillback_stress: "Spillback Stress",
   ambulance_frequent: "Frequent Ambulances",
-  bus_stop: "Bus Stop Obstruction",
-  surge: "Demand Surge",
-  motorcycles: "Motorcycle Surge",
-  rain: "Rain (Reduced Speed)",
+  amb_multi_junction: "Multiple Junctions",
+  amb_bus_blocked: "Bus Obstruction Priority",
 };
 
 interface QueuedSubframePair {
@@ -1372,7 +1354,7 @@ export class LiveDuelController {
   }
 
   private updateDuelBannerUi(banner?: ScenarioDirectorInfo): void {
-    if (!banner || !banner.title || (!banner.dynamic_mode && banner.transition_seq === 0)) {
+    if (!banner || !banner.title) {
       this.bannerEl.classList.add("hidden");
       return;
     }
@@ -1380,6 +1362,12 @@ export class LiveDuelController {
     this.bannerTitleEl.textContent = banner.title;
     this.bannerSubEl.textContent = banner.subtitle;
     const meta = [`${banner.active_vehicles}/${banner.active_cap} veh`];
+    if (banner.effective_inflow_per_hr) {
+      meta.push(`${banner.effective_inflow_per_hr} veh/hr`);
+    }
+    if (banner.stress_only) {
+      meta.push("Stress Only");
+    }
     if (banner.rain_mode) {
       meta.push(`${Math.round(banner.speed_factor * 100)}% speed`);
     }

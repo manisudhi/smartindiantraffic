@@ -111,14 +111,14 @@
               <section class="panel-section">
                 <h3>Quick Controllers</h3>
                 <div id="controller-buttons" class="ctrl-grid">
-                  <button class="c-btn active" type="button" data-ctrl="fixed">Fixed-Time</button>
+                  <button class="c-btn" type="button" data-ctrl="fixed">Fixed-Time</button>
                   <button class="c-btn" type="button" data-ctrl="actuated">Actuated</button>
-                  <button class="c-btn" type="button" data-ctrl="corridor">IPPO Corridor</button>
+                  <button class="c-btn active" type="button" data-ctrl="corridor">IPPO Corridor</button>
                   <button class="c-btn" type="button" data-ctrl="mappo_preempt" disabled>MAPPO + Priority</button>
                 </div>
                 <label class="ctrl-select-label" for="controller-select">All Controllers</label>
                 <select id="controller-select" class="ctrl-select" aria-label="All Controllers">
-                  <option value="fixed" selected>Fixed-Time</option>
+                  <option value="corridor" selected>IPPO Corridor</option>
                 </select>
               </section>
 
@@ -126,27 +126,16 @@
                 <h3>Scenario &amp; Demand</h3>
                 <div class="form-row">
                   <select id="scenario-select">
-                    <optgroup label="Urban Traffic">
-                      <option value="peak" selected>Peak Hour</option>
-                      <option value="cars_light">Light Traffic</option>
-                      <option value="mixed">Mixed Traffic</option>
-                      <option value="rush_asymmetric">Asymmetric Rush</option>
-                      <option value="spillback_stress">Spillback Stress</option>
-                      <option value="ambulance_frequent">Frequent Ambulances</option>
+                    <optgroup label="Main Demo Scenarios">
+                      <option value="peak" selected>Peak Hour (cap 300)</option>
+                      <option value="cars_light">Light Traffic (cap 100)</option>
+                      <option value="mixed">Mixed Traffic (cap 180)</option>
+                      <option value="rush_asymmetric">Asymmetric Rush (cap 350)</option>
+                      <option value="ambulance_frequent">Frequent Ambulances (cap 300)</option>
+                      <option value="amb_multi_junction">Multiple Junctions (cap 350)</option>
                     </optgroup>
-                    <optgroup label="Stress Scenarios">
-                      <option value="bus_stop">Bus Stop Obstruction</option>
-                      <option value="surge">Demand Surge</option>
-                      <option value="motorcycles">Motorcycle Surge</option>
-                      <option value="rain">Rain (Reduced Speed)</option>
-                    </optgroup>
-                    <optgroup label="Multi-Ambulance">
-                      <option value="amb_multi_junction">Multiple Junctions</option>
-                      <option value="amb_conflicting">Conflicting Ambulances</option>
-                      <option value="amb_compatible">Compatible EW Ambulances</option>
-                      <option value="amb_three_plus">Three+ Converging Ambulances</option>
-                      <option value="amb_spillback">Spillback Recovery</option>
-                      <option value="amb_bus_blocked">Bus Obstruction Priority</option>
+                    <optgroup label="Stress Tests">
+                      <option value="amb_bus_blocked">Bus Obstruction Priority (Stress only · cap 400)</option>
                     </optgroup>
                   </select>
                   <input id="seed-input" type="number" min="0" max="999" value="0" title="Seed" />
@@ -276,27 +265,16 @@
           </div>
           <div class="top-controls duel-controls">
             <select id="duel-scenario-select" aria-label="Duel Scenario">
-              <optgroup label="Multi-Ambulance">
-                <option value="amb_multi_junction" selected>Multiple Junctions</option>
-                <option value="amb_conflicting">Conflicting Ambulances</option>
-                <option value="amb_compatible">Compatible EW Ambulances</option>
-                <option value="amb_three_plus">Three+ Converging Ambulances</option>
-                <option value="amb_spillback">Spillback Recovery</option>
-                <option value="amb_bus_blocked">Bus Obstruction Priority</option>
+              <optgroup label="Main Demo Scenarios">
+                <option value="amb_multi_junction" selected>Multiple Junctions (cap 350)</option>
+                <option value="peak">Peak Hour (cap 300)</option>
+                <option value="mixed">Mixed Traffic (cap 180)</option>
+                <option value="cars_light">Light Traffic (cap 100)</option>
+                <option value="rush_asymmetric">Asymmetric Rush (cap 350)</option>
+                <option value="ambulance_frequent">Frequent Ambulances (cap 300)</option>
               </optgroup>
-              <optgroup label="Urban Traffic">
-                <option value="peak">Peak Hour</option>
-                <option value="mixed">Mixed Traffic</option>
-                <option value="cars_light">Light Traffic</option>
-                <option value="rush_asymmetric">Asymmetric Rush</option>
-                <option value="spillback_stress">Spillback Stress</option>
-                <option value="ambulance_frequent">Frequent Ambulances</option>
-              </optgroup>
-              <optgroup label="Stress Scenarios">
-                <option value="bus_stop">Bus Stop Obstruction</option>
-                <option value="surge">Demand Surge</option>
-                <option value="motorcycles">Motorcycle Surge</option>
-                <option value="rain">Rain (Reduced Speed)</option>
+              <optgroup label="Stress Tests">
+                <option value="amb_bus_blocked">Bus Obstruction Priority (Stress only · cap 400)</option>
               </optgroup>
             </select>
             <input id="duel-seed-input" type="number" min="0" max="999" value="0" title="Seed" aria-label="Duel Seed" />

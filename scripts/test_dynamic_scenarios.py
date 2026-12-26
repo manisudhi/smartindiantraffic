@@ -48,8 +48,8 @@ class DynamicSpawnAndCollisionTests(unittest.TestCase):
         finally:
             env.close()
 
-    def test_spillback_burst_has_zero_collisions_and_zero_teleports(self):
-        env = TrafficEnv(scenario="spillback_stress", seed=100, split="test", horizon=300)
+    def test_peak_burst_has_zero_collisions_and_zero_teleports(self):
+        env = TrafficEnv(scenario="peak", seed=200, split="peak", horizon=300)
         try:
             env.reset()
             keys = sorted(env._route_table.keys())
@@ -64,7 +64,7 @@ class DynamicSpawnAndCollisionTests(unittest.TestCase):
                     }
                     for i in range(10)
                 ]
-                env.apply_spawn_batch(batch)
+                env.apply_spawn_batch(batch, retain_rejected=False)
                 env.step({j: step % 4 for j in ("J1", "J2", "J3", "J4", "J5", "J6")})
             self.assertEqual(env.collision_total, 0)
             self.assertEqual(env.get_metrics()["teleports"], 0)
@@ -75,10 +75,20 @@ class DynamicSpawnAndCollisionTests(unittest.TestCase):
         from types import SimpleNamespace
         from backend.scenario_director import (
             ALL_LIVE_SCENARIOS,
+            MAIN_DEMO_SCENARIOS,
+            SCENARIO_PROFILES,
+            STRESS_ONLY_SCENARIOS,
             ScenarioDirector,
             compute_junction_stress,
         )
         from backend.eval_loader import load_evaluation_payload
+
+        self.assertEqual(
+            set(MAIN_DEMO_SCENARIOS),
+            {"cars_light", "mixed", "peak", "rush_asymmetric", "ambulance_frequent", "amb_multi_junction"},
+        )
+        self.assertEqual(set(STRESS_ONLY_SCENARIOS), {"amb_bus_blocked"})
+        self.assertEqual(set(ALL_LIVE_SCENARIOS), set(MAIN_DEMO_SCENARIOS) | set(STRESS_ONLY_SCENARIOS))
 
         director = ScenarioDirector("peak", seed=7)
         route_table = {
@@ -87,22 +97,49 @@ class DynamicSpawnAndCollisionTests(unittest.TestCase):
             "E2_W2": ["E_2", "J6_J5", "W_2"],
             "S3_N3": ["S_3", "J6_J3", "N_3"],
         }
+        expected_specs = {
+            "cars_light": (100, 2, 10.0, 720, False),
+            "mixed": (180, 4, 10.0, 1440, False),
+            "peak": (300, 4, 10.0, 1440, False),
+            "rush_asymmetric": (350, 6, 15.0, 1440, False),
+            "ambulance_frequent": (300, 3, 15.0, 720, False),
+            "amb_multi_junction": (350, 4, 15.0, 960, False),
+            "amb_bus_blocked": (400, 4, 15.0, 960, True),
+        }
         for sc in ALL_LIVE_SCENARIOS:
+            cap, burst, interval, rate, stress_flag = expected_specs[sc]
+            prof = SCENARIO_PROFILES[sc]
+            self.assertEqual(prof.active_cap, cap)
+            self.assertEqual(prof.burst_count, burst)
+            self.assertEqual(prof.interval_sec, interval)
+            self.assertEqual(prof.effective_inflow_per_hr, rate)
+            self.assertEqual(prof.stress_only, stress_flag)
+
             banner = director.switch(sc, sim_time=50.0)
             self.assertEqual(banner["scenario"], sc)
+            # At active < cap on first interval tick, spawns exact burst count
             spawns, weather, info = director.plan_step(
                 sim_time=55.0,
-                active_vehicles=100,
+                active_vehicles=50,
                 route_table=route_table,
             )
-            if sc == "spillback_stress":
-                self.assertEqual(len(spawns), 10)
-                self.assertEqual(info["active_cap"], 1000)
-            elif sc == "rain":
-                self.assertLess(weather[0], 0.8)
-                self.assertLess(weather[1], 0.8)
-            else:
-                self.assertGreaterEqual(len(spawns), 1)
+            self.assertEqual(len(spawns), burst)
+            self.assertEqual(info["active_cap"], cap)
+            self.assertEqual(info["effective_inflow_per_hr"], rate)
+            # Within interval even if active drops, zero catch-up/backfill burst is produced
+            backfill, _, _ = director.plan_step(
+                sim_time=56.0,
+                active_vehicles=0,
+                route_table=route_table,
+            )
+            self.assertEqual(backfill, [])
+            # At or above active_cap, even after full interval elapses, zero spawns
+            at_cap_spawns, _, _ = director.plan_step(
+                sim_time=55.0 + interval + 1.0,
+                active_vehicles=cap,
+                route_table=route_table,
+            )
+            self.assertEqual(at_cap_spawns, [])
 
         fake_env = SimpleNamespace(
             _junction_approaches={

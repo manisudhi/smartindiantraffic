@@ -981,6 +981,12 @@ function updateScenarioBannerUi(banner?: ScenarioDirectorInfo): void {
   scenarioBannerTitle.textContent = banner.title;
   scenarioBannerSub.textContent = banner.subtitle;
   const parts = [`${banner.active_vehicles}/${banner.active_cap} veh`];
+  if (banner.effective_inflow_per_hr) {
+    parts.push(`${banner.effective_inflow_per_hr} veh/hr`);
+  }
+  if (banner.stress_only) {
+    parts.push("Stress Only");
+  }
   if (banner.spillback_stage === "accumulate") {
     parts.push("Stage 1: Accumulate");
   } else if (banner.spillback_stage === "clearing") {

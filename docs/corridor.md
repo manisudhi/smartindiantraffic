@@ -4,7 +4,15 @@
 
 Open [the offline replay](../results/final/walkthrough.html) and press Play or use [the silent video](../results/final/corridor.webm). Both use the actual amb_multi_junction case with seed 0. The opening comparison uses conventional actuated control. The closing numbers come from the separate 20-case unseen suite.
 
-For a live challenge, launch the existing demo with python run_demo.py. Select IPPO Corridor in the 3D city. Live duel opens http://127.0.0.1:8000/compare on the default port. Select a demand scenario and baseline before starting. Dispatching one ambulance sends it west to east. Dispatching two uses matching seeded routes. Each side runs an independent SUMO process. Five-second decisions advance in lockstep. The diagram is schematic. The local server accepts one comparison session at a time.
+For a live challenge, launch the existing demo with `python run_demo.py`. **`IPPO Corridor`** is active by default (with emergency priority and a deterministic **Max-Pressure** fallback active only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`). Live duel opens `http://127.0.0.1:5173/?duel=1` (or `http://127.0.0.1:8000/compare`) for independent synchronized SUMO comparisons.
+
+### Active Demo Scenarios, Caps & Effective Inflow
+
+The live demo exposes the **6 Main Demo Scenarios** (`cars_light` cap `100` @ `720 veh/hr`, `mixed` cap `180` @ `1,440 veh/hr`, `peak` cap `300` @ `1,440 veh/hr`, `rush_asymmetric` cap `350` @ `1,440 veh/hr`, `ambulance_frequent` cap `300` @ `720 veh/hr`, `amb_multi_junction` cap `350` @ `960 veh/hr`) plus one **Stress Tests (`Stress only`)** scenario (`amb_bus_blocked` cap `400` @ `960 veh/hr`).
+
+- `active_cap` bounds simultaneous active vehicles in SUMO.
+- Rejected vehicles at full cap are **not** backfilled or recreated later, and dropping below `active_cap` never triggers catch-up bursts.
+- See [the regenerated demo-limits report](../results/demo_limits_report.md) for current comparison metrics across Fixed-Time, Actuated, and IPPO Corridor.
 
 ## What to tell the judges
 
