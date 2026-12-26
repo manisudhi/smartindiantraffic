@@ -4,7 +4,7 @@ Multi-agent reinforcement learning (MARL) control of 6 signalized intersections 
 
 ## Corridor experiments and jury demo
 
-[Regenerated Demo Limits Report](results/demo_limits_report.md) · [Historical Corridor Report](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
+[Hackathon Submission Package & Portal Guide](SUBMISSION.md) · [Presentation Deck (PDF)](docs/AICUXORA_PS03_Presentation.pdf) ([PPTX](docs/AICUXORA_PS03_Presentation.pptx)) · [Regenerated Demo Limits Report](results/demo_limits_report.md) · [Historical Corridor Report](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
 
 The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority and a deterministic **Max-Pressure** safety fallback (triggered only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`), alongside the three classical baselines (**Fixed-Time**, **Actuated**, and **Max-Pressure**). Use **Live 3D Duel** for independent, synchronized SUMO comparisons.
 
