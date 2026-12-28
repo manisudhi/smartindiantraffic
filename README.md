@@ -1,10 +1,20 @@
+---
+title: CorridorX
+emoji: 🚦
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+short_description: MARL Traffic Signal Control and Live 3D Twin
+pinned: false
+---
+
 # CorridorX — Multi-Agent RL Traffic Signal Control (PS-03)
 
 Multi-agent reinforcement learning (MARL) control of 6 signalized intersections on a 2×3 left-hand SUMO urban grid with Indian mixed, lane-free (`SL2015`) traffic (`two_wheeler`, `auto_rickshaw`, `car`, `bus`, `ambulance`), compared against `Fixed-Time`, `Actuated`, and `Max-Pressure` baselines and streamed live into a Three.js 3D city viewer.
 
 ## Corridor experiments and jury demo
 
-[Hackathon Submission Package & Portal Guide](SUBMISSION.md) · [Presentation Deck (PDF)](docs/AICUXORA_PS03_Presentation.pdf) ([PPTX](docs/AICUXORA_PS03_Presentation.pptx)) · [Regenerated Demo Limits Report](results/demo_limits_report.md) · [Historical Corridor Report](results/final/report.md) · [Three-minute video](results/final/corridor.webm) · [Offline walkthrough](results/final/walkthrough.html) · [Reproduction guide and jury notes](docs/corridor.md)
 
 The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority and a deterministic **Max-Pressure** safety fallback (triggered only when `downstream_occ >= 0.85`, `max_queue_wait >= 60 s`, or `junction_stress >= 75%`), alongside the three classical baselines (**Fixed-Time**, **Actuated**, and **Max-Pressure**). Use **Live 3D Duel** for independent, synchronized SUMO comparisons.
 
@@ -22,7 +32,6 @@ The live demo defaults to **IPPO Corridor** (`corridor`) with emergency priority
 | `rush_asymmetric` | Main Demo | 350 | `6 veh / 15 s` | 1,440 veh/hr |
 | `ambulance_frequent` | Main Demo | 300 | `3 veh / 15 s` | 720 veh/hr |
 | `amb_multi_junction` | Main Demo | 350 | `4 veh / 15 s` | 960 veh/hr |
-| `amb_bus_blocked` | Stress Tests (`Stress only`) | 400 | `4 veh / 15 s` | 960 veh/hr |
 
 ## Setup (Python 3.10–3.12 & Node 20+)
 
@@ -106,7 +115,6 @@ Evaluated on unseen `split="test"` (`cars_light`, `mixed`, `rush_asymmetric`, `s
 | **Max-Pressure** | 91.77 ± 56.24 | 59.94 ± 33.87 | 136.69 ± 31.82 | 46.33 ± 46.27 | 860.0 ± 248.0 | 1.16 ± 3.86 | 0.04 ± 0.20 |
 | **IPPO** | **55.35 ± 5.46** | 22.57 ± 6.16 | 100.74 ± 6.65 | **22.40 ± 8.80** | **922.5 ± 315.8** | 0.04 ± 0.20 | 0.04 ± 0.20 |
 | **IPPO-coop** | 56.28 ± 4.60 | 25.27 ± 5.38 | 103.43 ± 7.02 | 23.48 ± 9.05 | 921.5 ± 315.9 | 0.04 ± 0.20 | 0.00 ± 0.00 |
-| **MAPPO** | 62.04 ± 5.19 | 23.24 ± 5.98 | 101.49 ± 7.09 | 26.28 ± 9.45 | 918.8 ± 315.7 | 0.04 ± 0.20 | 0.04 ± 0.20 |
-| **MAPPO+Preempt** | 61.88 ± 6.28 | **11.19 ± 3.00** | **89.65 ± 4.74** | 26.26 ± 10.29 | 917.4 ± 313.4 | 0.04 ± 0.20 | 0.00 ± 0.00 |
+
 
 *Modeling note*: SUMO vehicle PCU values and passenger weights in `env/config.py` are modeling assumptions, not empirical field measurements.
