@@ -5,6 +5,7 @@ colorFrom: blue
 colorTo: green
 sdk: docker
 app_port: 7860
+license: mit
 short_description: MARL Traffic Signal Control and Live 3D Twin
 pinned: false
 ---

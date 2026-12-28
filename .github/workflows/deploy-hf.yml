@@ -10,18 +10,59 @@ jobs:
     if: ${{ vars.HF_SPACE_ID != '' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository with full history
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Push main branch to Hugging Face Space
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install huggingface_hub
+        run: pip install --no-cache-dir "huggingface_hub>=0.25.0"
+
+      - name: Upload CorridorX app to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then
-            echo "HF_TOKEN secret is not set. Add HF_TOKEN in GitHub Repository Secrets."
-            exit 1
-          fi
-          git push --force "https://oauth2:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_ID}" HEAD:refs/heads/main
+          python - <<'PY'
+          import os
+          import sys
+          from huggingface_hub import HfApi
+
+          token = os.environ.get("HF_TOKEN", "").strip()
+          space_id = os.environ.get("HF_SPACE_ID", "").strip()
+          if not token:
+              print("ERROR: HF_TOKEN secret is not set in GitHub Repository Secrets.", file=sys.stderr)
+              sys.exit(1)
+          if not space_id:
+              print("ERROR: HF_SPACE_ID variable is not set in GitHub Repository Variables.", file=sys.stderr)
+              sys.exit(1)
+
+          api = HfApi(token=token)
+          print(f"Syncing repository to Hugging Face Space: {space_id}")
+          api.upload_folder(
+              folder_path=".",
+              repo_id=space_id,
+              repo_type="space",
+              commit_message=f"Sync from GitHub ({os.environ.get('GITHUB_SHA', '')[:7]})",
+              delete_patterns=["index.html", "style.css"],
+              ignore_patterns=[
+                  ".git",
+                  ".git/**",
+                  ".github",
+                  ".github/**",
+                  ".venv/**",
+                  "**/__pycache__/**",
+                  "checkpoints_backup/**",
+                  "checkpoints_backup_all/**",
+                  "docs/screenshots/**",
+                  "results/archive_pre_upgrade/**",
+                  "results/final/corridor.webm",
+                  "results/final/walkthrough.html",
+                  "sumo_net/tmp/**",
+              ],
+          )
+          print(f"Successfully synced to https://huggingface.co/spaces/{space_id}")
+          PY
