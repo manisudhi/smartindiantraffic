@@ -9,3 +9,9 @@ tripinfo*.xml
 Thumbs.db
 .env
 checkpoints/**/*resume*
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/local.properties
+*.apk
