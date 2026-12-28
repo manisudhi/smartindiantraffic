@@ -56,7 +56,7 @@ DUEL_SCENARIOS: dict[str, dict[str, Any]] = {
 MAX_SESSION_SEC: float = 900.0
 INIT_TIMEOUT_SEC: float = 15.0
 CMD_TIMEOUT_SEC: float = 180.0
-WORKER_STARTUP_TIMEOUT_SEC: float = 30.0
+WORKER_STARTUP_TIMEOUT_SEC: float = 60.0
 WORKER_STEP_TIMEOUT_SEC: float = 45.0
 
 lock = asyncio.Lock()
@@ -73,7 +73,7 @@ def _is_allowed_origin(ws: WebSocket) -> bool:
     host = parsed.hostname.lower()
     if host in ("localhost", "127.0.0.1", "manisudhi.github.io"):
         return True
-    if host.endswith((".trycloudflare.com", ".hf.space", ".onrender.com", ".github.io")):
+    if host.endswith((".trycloudflare.com", ".hf.space", ".onrender.com", ".github.io", ".clawcloudrun.com")):
         return True
     req_host = (ws.headers.get("x-forwarded-host") or ws.headers.get("host") or "").split(",", 1)[0].strip().lower()
     if req_host and parsed.netloc.lower() == req_host:
@@ -755,7 +755,7 @@ async def compare(ws: WebSocket) -> None:
             KeyError,
             TypeError,
         ) as exc:
-            await _send_error(ws, f"Duel protocol error: {exc}")
+            await _send_error(ws, f"Duel protocol error: {exc or type(exc).__name__}")
         except (WebSocketDisconnect, EOFError, BrokenPipeError):
             pass
         except (RuntimeError, ValueError, OSError) as exc:

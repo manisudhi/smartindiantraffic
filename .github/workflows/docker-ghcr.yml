@@ -1,0 +1,73 @@
+name: Publish Docker Image (GHCR)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-
+
+      - name: Build Docker image locally for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: corridorx:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify SUMO, PyTorch IPPO checkpoint, and FastAPI inside container
+        run: |
+          docker run --rm corridorx:smoke python - <<'PY'
+          from scripts.sumo_setup import ensure_sumo_tools_on_path, get_binary, import_traci
+          ensure_sumo_tools_on_path()
+          print("sumo bin:", get_binary("sumo"))
+          traci, bk = import_traci()
+          print("traci backend:", bk)
+          from backend.server import app
+          print("FastAPI app:", app.title)
+          from env.traffic_env import TrafficEnv
+          env = TrafficEnv(scenario="peak", split="peak", seed=0)
+          obs = env.reset()
+          env.step({j: 4 for j in obs})
+          env.close()
+          print("SUMO TrafficEnv step: OK")
+          PY
+
+      - name: Build and push image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
