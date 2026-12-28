@@ -36,6 +36,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_BACKEND_URL: https://complicated-arcade-tattoo-batteries.trycloudflare.com
         run: npm run build
 
       - name: Copy 404 fallback

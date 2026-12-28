@@ -4,6 +4,7 @@
 **Team Members:** Sathya Sai S · Sudharshini Manikandan · Jai Kishore K  
 **Track / Organizer:** AI / ML · IncuX AI × Elan & nVision, IIT Hyderabad (`aicuxora.incuxai.com`)  
 **Repository:** `https://github.com/manisudhi/smartindiantraffic`  
+**Live Interactive 3D Demo (Cloudflare Tunnel):** `https://complicated-arcade-tattoo-batteries.trycloudflare.com/`  
 **24/7 Static 3D Showcase (GitHub Pages):** `https://manisudhi.github.io/smartindiantraffic/`  
 **Live Interactive 3D & Presentation Deck:** [`docs/AICUXORA_PS03_Presentation.pdf`](docs/AICUXORA_PS03_Presentation.pdf) · [`docs/AICUXORA_PS03_Presentation.pptx`](docs/AICUXORA_PS03_Presentation.pptx)
 

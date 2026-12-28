@@ -1414,7 +1414,9 @@ async function bootstrap(): Promise<void> {
   }
 
   if (!network || !status) {
-    if (configuredBackend) {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hasExplicitQueryBackend = Boolean(searchParams.get("backend") ?? searchParams.get("api"));
+    if (configuredBackend && hasExplicitQueryBackend) {
       throw new Error(`Failed to reach configured backend at ${configuredBackend}.`);
     }
     const [staticNetRes, staticReplayRes] = await Promise.all([
@@ -1688,7 +1690,7 @@ btnReplayMode.addEventListener("click", () => {
   leftPanel.classList.add("hidden");
   chartPanel.classList.add("hidden");
   kpiDock.classList.add("hidden");
-  replayCtrl.open(apiBase).catch((err) => {
+  replayCtrl.open(staticDemoMode ? "" : apiBase).catch((err) => {
     leftPanel.classList.remove("hidden");
     chartPanel.classList.remove("hidden");
     kpiDock.classList.remove("hidden");

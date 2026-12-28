@@ -12,6 +12,8 @@ pinned: false
 
 # CorridorX — Multi-Agent RL Traffic Signal Control (PS-03)
 
+**Live 3D Demo:** `https://complicated-arcade-tattoo-batteries.trycloudflare.com/` · **24/7 GitHub Pages:** `https://manisudhi.github.io/smartindiantraffic/`
+
 Multi-agent reinforcement learning (MARL) control of 6 signalized intersections on a 2×3 left-hand SUMO urban grid with Indian mixed, lane-free (`SL2015`) traffic (`two_wheeler`, `auto_rickshaw`, `car`, `bus`, `ambulance`), compared against `Fixed-Time`, `Actuated`, and `Max-Pressure` baselines and streamed live into a Three.js 3D city viewer.
 
 ## Corridor experiments and jury demo
