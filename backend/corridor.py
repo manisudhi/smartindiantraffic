@@ -4,7 +4,6 @@ import numpy as np
 from env.config import ROOT
 from env.corridor import Corridor
 from env.sublane import MODEL, augment
-from marl.infer import MARLController
 
 
 class LiveCorridor:
@@ -15,6 +14,8 @@ class LiveCorridor:
         if env is None:
             raise ValueError("LiveCorridor requires a TrafficEnv instance.")
         self.env = env
+        from marl.infer import MARLController
+
         self.policy = MARLController(ROOT / "checkpoints/phase3/ippo_best.pt", name=self.name)
         self.weights = np.array(json.loads(MODEL.read_text())["weights"])
         self.reset()

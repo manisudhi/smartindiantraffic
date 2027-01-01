@@ -26,7 +26,6 @@ from env.config import (
 from env.corridor import Corridor
 from env.sublane import MODEL, augment, cohort, features, predictors, scan
 from env.traffic_env import TrafficEnv
-from marl.infer import MARLController
 
 MP_FALLBACK_DOWNSTREAM_OCC: float = 0.85
 MP_FALLBACK_MAX_WAIT_SEC: float = 60.0
@@ -132,6 +131,8 @@ class LiveExtendedController(BaseController):
         self.name = spec.id
         self.env = env
         self.live_mode = bool(live_mode)
+        from marl.infer import MARLController
+
         self.policy = MARLController(spec.required_paths[0], name=spec.id)
         self.weights = np.asarray(
             json.loads(MODEL.read_text(encoding="utf-8"))["weights"],
@@ -359,6 +360,8 @@ def create_controller(
         return LiveExtendedController(spec=spec, env=env, live_mode=live_mode)
 
     base_name = _V1_BASE_NAME.get(canonical, canonical)
+    from marl.infer import MARLController
+
     policy = MARLController(checkpoint_path=spec.required_paths[0], name=base_name)
     inner: Any = (
         AntiStarvationGuard(policy, env=env, name=base_name)

@@ -14,6 +14,9 @@ from env.config import ROOT
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from baselines.base import BaseController
+from env.config import DEFAULT_HORIZON, JUNCTIONS
+from env.traffic_env import TrafficEnv
 from backend.controllers import (
     LiveExtendedController,
     create_controller,
@@ -30,9 +33,6 @@ from backend.protocol import (
     to_active_controller,
 )
 from backend.scenario_director import ScenarioDirector, compute_junction_stress
-from baselines.base import BaseController
-from env.config import DEFAULT_HORIZON, JUNCTIONS
-from env.traffic_env import TrafficEnv
 
 
 @dataclass
@@ -396,10 +396,10 @@ def _sim_worker_main(
         horizon=None,
         split="train",
     )
-    ctrl = _create_controller(state.controller_name, env=env)
     director = ScenarioDirector(state.scenario, state.seed)
     state.director_banner = director.banner_payload(0)
     last_info: dict[str, Any] = {}
+    ctrl_ref: list[BaseController] = []
 
     def _run_fast_warmup(
         cur_obs: dict[str, Any],
@@ -426,8 +426,6 @@ def _sim_worker_main(
         finally:
             state.warming_up = False
         return cur_obs, cur_info
-
-    ctrl_ref: list[BaseController] = [ctrl]
 
     def on_tick(cur_env: TrafficEnv) -> None:
         if state.warming_up:
@@ -547,6 +545,7 @@ def _sim_worker_main(
         if director.dynamic_mode and hasattr(env, "freeze_static_spawns"):
             env.freeze_static_spawns()
         last_info = info
+        ctrl_ref.append(_create_controller(state.controller_name, env=env))
         ctrl_ref[0].reset()
         env.set_sumo_actuated(bool(getattr(ctrl_ref[0], "uses_sumo_actuated", False)))
         obs, info = _run_fast_warmup(obs, info, warmup_sec=120)

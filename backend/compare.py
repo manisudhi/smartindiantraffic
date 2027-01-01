@@ -189,9 +189,6 @@ def side(
     split: str = "multi_amb",
     horizon: int = 600,
 ) -> None:
-    import torch
-
-    torch.set_num_threads(1)
     canonical = resolve_controller_id(name) or name
     spec = get_controller_spec(canonical)
     label = spec.label if spec is not None else canonical
@@ -216,6 +213,9 @@ def side(
         env.set_tick_callback(on_tick)
         obs, info = env.reset()
         last_info = info
+        import torch
+
+        torch.set_num_threads(1)
         ctrl = create_controller(canonical, env=env, live_mode=True)
         ctrl.reset()
         env.set_sumo_actuated(bool(getattr(ctrl, "uses_sumo_actuated", False)))
